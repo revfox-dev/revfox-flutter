@@ -66,6 +66,7 @@ internal fun RevFoxProduct.encode(): Map<String, Any?> = mapOf(
     "isFamilyShareable" to isFamilyShareable,
     "introductoryOffer" to introductoryOffer?.encode(),
     "promotionalOffers" to promotionalOffers.map { it.encode() },
+    "packageId" to packageId,
 )
 
 internal fun RevFoxPackage.encode(): Map<String, Any?> = mapOf(

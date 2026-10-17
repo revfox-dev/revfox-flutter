@@ -260,6 +260,9 @@ class RevFox {
   }) async =>
       decodePurchaseResult((await _invoke<Json>('purchase', {
         'productId': product.id,
+        // The native product is looked up by id; the package it was shown in
+        // travels with it so the purchase reports it.
+        'packageId': product.packageId,
         'offerId': offer?.id,
         'promoOffer': promoOffer?.toMap(),
         'appAccountToken': appAccountToken,

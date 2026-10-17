@@ -44,6 +44,7 @@ class RevFoxProduct {
     required this.isFamilyShareable,
     this.introductoryOffer,
     this.promotionalOffers = const [],
+    this.packageId,
   });
 
   final String id;
@@ -69,6 +70,11 @@ class RevFoxProduct {
   /// On Android, the offer `purchase` applies when you do not name one.
   final RevFoxOffer? introductoryOffer;
   final List<RevFoxOffer> promotionalOffers;
+
+  /// The RevFox package this product was fetched through with
+  /// [RevFox.fetchPackage], or `null` for a product fetched on its own.
+  /// Buying the product reports it as the package the customer was shown.
+  final String? packageId;
 
   @override
   String toString() => 'RevFoxProduct($id, $displayPrice)';

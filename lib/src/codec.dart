@@ -93,6 +93,7 @@ RevFoxProduct decodeProduct(Json map) => RevFoxProduct(
           ? null
           : decodeOffer(map['introductoryOffer'] as Json),
       promotionalOffers: _list(map['promotionalOffers'], decodeOffer),
+      packageId: map['packageId'] as String?,
     );
 
 List<RevFoxProduct> decodeProducts(Object? list) => _list(list, decodeProduct);

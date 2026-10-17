@@ -153,6 +153,7 @@ void main() {
         isA<RevFoxPurchaseCancelled>());
     expect(calls.last.arguments, {
       'productId': 'pro:monthly',
+      'packageId': null,
       'offerId': 'trial',
       'promoOffer': null,
       'appAccountToken': null,
@@ -187,6 +188,23 @@ void main() {
     expect(success.transaction.purchaseToken, 'token');
     expect(success.transaction.jws, isNull);
     expect(success.customer.benefits, ['pro']);
+  });
+
+  test('a product from a package is bought with that package', () async {
+    answer = (_) => {
+          'id': 'premium',
+          'displayName': 'Premium',
+          'products': [
+            {..._product, 'packageId': 'premium'},
+          ],
+          'metadata': <String, Object?>{},
+        };
+    final product = (await revfox.fetchPackage('premium')).products.single;
+    expect(product.packageId, 'premium');
+
+    answer = (_) => {'status': 'userCancelled'};
+    await revfox.purchase(product);
+    expect((calls.last.arguments as Map)['packageId'], 'premium');
   });
 
   test('attribute setters name the field they set', () async {

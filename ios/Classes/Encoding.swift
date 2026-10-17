@@ -86,6 +86,7 @@ extension RevFoxProduct {
             "isFamilyShareable": isFamilyShareable,
             "introductoryOffer": introductoryOffer?.encoded,
             "promotionalOffers": promotionalOffers.map(\.encoded),
+            "packageId": packageId,
         ])
     }
 }

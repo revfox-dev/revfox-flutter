@@ -213,7 +213,9 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
             "no_activity",
             "A purchase needs a foreground activity for Google Play to show its sheet over.",
         )
-        val product = product(call.argument<String>("productId")!!)
+        // Dart says which package the product was shown in: the cache keeps
+        // one product per id, however it was last fetched.
+        val product = product(call.argument<String>("productId")!!).copy(packageId = call.argument<String>("packageId"))
         val offer = call.argument<String>("offerId")?.let { offerId ->
             (listOfNotNull(product.introductoryOffer) + product.promotionalOffers).firstOrNull { it.id == offerId }
                 ?: throw RevFoxError(

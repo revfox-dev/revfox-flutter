@@ -201,7 +201,10 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
 
     @MainActor
     private static func purchase(_ args: [String: Any]) async throws -> RevFoxPurchaseResult {
+        // Dart says which package the product was shown in: the cache keeps
+        // one product per id, however it was last fetched.
         let product = try await product(id: string(args, "productId"))
+            .shown(inPackage: args["packageId"] as? String)
         let offer = try (args["promoOffer"] as? [String: Any]).map(promoOffer)
         let token = try (args["appAccountToken"] as? String).map { value in
             guard let uuid = UUID(uuidString: value) else {
