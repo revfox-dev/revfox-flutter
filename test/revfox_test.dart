@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revfox_flutter/revfox_flutter.dart';
+import 'package:revfox_flutter/src/version.dart';
 
 const _methods = MethodChannel('revfox_flutter_test');
 const _events = EventChannel('revfox_flutter_test/customer_updates');
@@ -96,7 +98,14 @@ void main() {
       'allowInsecure': false,
       'environment': 'SANDBOX',
       'consumableProductIds': ['coins'],
+      'sdkVersion': revfoxFlutterVersion,
     });
+  });
+
+  test('the reported version is the one pubspec.yaml publishes', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec)!.group(1);
+    expect(revfoxFlutterVersion, version);
   });
 
   test('native errors surface as RevFoxException', () async {

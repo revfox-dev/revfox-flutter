@@ -10,6 +10,7 @@ import 'errors.dart';
 import 'logging.dart';
 import 'products.dart';
 import 'purchase.dart';
+import 'version.dart';
 
 /// The SDK's entry point. Use [shared]:
 ///
@@ -84,7 +85,11 @@ class RevFox {
   /// is a no-op. A different configuration throws `already_initialized`;
   /// the native SDKs live for the whole process.
   Future<void> initialize(RevFoxConfiguration configuration) =>
-      _invoke('initialize', configuration.toMap());
+      _invoke('initialize', {
+        ...configuration.toMap(),
+        // Customers report this plugin's version, not the native SDK's alone.
+        'sdkVersion': revfoxFlutterVersion,
+      });
 
   Future<bool> get isInitialized async =>
       await _invoke<bool>('isInitialized') ?? false;

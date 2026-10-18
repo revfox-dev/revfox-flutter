@@ -154,6 +154,11 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         let arguments = args as NSDictionary
         if RevFox.shared.isInitialized, arguments == initializedWith { return }
 
+        // Customers report the plugin's version; it pins the native SDK's.
+        if let version = args["sdkVersion"] as? String {
+            RevFox.setPlatformInfo(RevFoxPlatformInfo(flavor: "flutter", version: version))
+        }
+
         guard let baseURL = URL(string: try string(args, "baseUrl")) else {
             throw RevFoxError(
                 code: "invalid_base_url",

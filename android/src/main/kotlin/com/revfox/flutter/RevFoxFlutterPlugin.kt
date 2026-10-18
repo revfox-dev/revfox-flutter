@@ -11,6 +11,7 @@ import com.revfox.RevFoxEnvironment
 import com.revfox.RevFoxError
 import com.revfox.RevFoxLogHandler
 import com.revfox.RevFoxLogLevel
+import com.revfox.RevFoxPlatformInfo
 import com.revfox.RevFoxProduct
 import com.revfox.RevFoxTransactionFinisher
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -173,6 +174,9 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
 
     private fun initialize(arguments: Map<*, *>) {
         if (RevFox.shared.isInitialized && arguments == initializedWith) return
+
+        // Customers report the plugin's version; it pins the native SDK's.
+        (arguments["sdkVersion"] as String?)?.let { RevFox.setPlatformInfo(RevFoxPlatformInfo("flutter", it)) }
 
         RevFox.shared.initialize(
             context,
