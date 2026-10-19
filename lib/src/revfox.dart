@@ -212,6 +212,18 @@ class RevFox {
   /// The attribution keyword, for example from Apple Search Ads.
   Future<void> setKeyword(String? keyword) => _setAttribute('keyword', keyword);
 
+  /// Turns on Apple Search Ads attribution, as RevenueCat's
+  /// `enableAdServicesAttributionTokenCollection()` does. **iOS only**;
+  /// ignored on Android.
+  ///
+  /// Once per install, RevFox gets an attribution token from Apple's
+  /// AdServices framework and sends it to the backend, which records the
+  /// Apple Search Ads campaign, ad group and keyword on the customer. Enable
+  /// Apple Search Ads under Integrations on the dashboard too. No App
+  /// Tracking Transparency consent is needed. Call it on launch.
+  Future<void> enableAdServicesAttributionTokenCollection() =>
+      _invoke('enableAdServicesAttributionTokenCollection');
+
   Future<void> _setAttribute(String field, String? value) =>
       _invoke('setAttribute', {'field': field, 'value': value});
 

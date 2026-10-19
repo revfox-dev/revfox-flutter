@@ -132,6 +132,7 @@ Android-only and ignored on the other platform.
 | `consumableProductIds` | — (StoreKit knows) | Products RevFox consumes rather than acknowledges |
 | `setPushToken` | APNs token as hex (`FirebaseMessaging.getAPNSToken()`) | FCM registration token |
 | `setTrackingAuthorizationStatus` | ATT status | ignored |
+| `enableAdServicesAttributionTokenCollection` | Apple Search Ads attribution | ignored |
 
 ## Developing against local SDK checkouts
 

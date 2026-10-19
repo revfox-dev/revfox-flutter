@@ -104,6 +104,11 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 revfox.setAttributes(attributes.mapValues { $0 as? String })
                 return nil
             }
+        case "enableAdServicesAttributionTokenCollection":
+            respond(result) {
+                revfox.enableAdServicesAttributionTokenCollection()
+                return nil
+            }
         case "setAttribute":
             respond(result) {
                 try Self.setAttribute(

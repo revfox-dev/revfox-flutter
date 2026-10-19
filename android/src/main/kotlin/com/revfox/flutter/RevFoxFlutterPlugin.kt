@@ -141,6 +141,8 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 revfox.setAttributes(call.argument<Map<String, String?>>("attributes")!!)
                 null
             }
+            // Apple Search Ads attribution has no Android counterpart.
+            "enableAdServicesAttributionTokenCollection" -> respond(result) { null }
             "setAttribute" -> respond(result) {
                 setAttribute(call.argument<String>("field")!!, call.argument<String>("value"))
                 null
