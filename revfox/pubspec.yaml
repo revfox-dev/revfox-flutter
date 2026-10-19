@@ -1,0 +1,37 @@
+name: revfox
+description: "Open-source in-app purchases and subscriptions for Flutter, backed by a RevFox backend you run yourself. Wraps the native RevFox iOS and Android SDKs."
+version: 0.1.0
+homepage: https://github.com/RevenueFox/revfox-flutter
+repository: https://github.com/RevenueFox/revfox-flutter/tree/main/revfox
+issue_tracker: https://github.com/RevenueFox/revfox-flutter/issues
+topics:
+  - in-app-purchase
+  - subscriptions
+  - storekit
+  - google-play-billing
+  - payments
+
+environment:
+  sdk: ^3.5.0
+  flutter: '>=3.24.0'
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        default_package: revfox_android
+      ios:
+        default_package: revfox_ios
+
+dependencies:
+  flutter:
+    sdk: flutter
+  revfox_android: ^0.1.0
+  revfox_ios: ^0.1.0
+  revfox_platform_interface: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  plugin_platform_interface: ^2.1.8

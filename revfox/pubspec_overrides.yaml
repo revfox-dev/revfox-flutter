@@ -1,0 +1,8 @@
+# Builds against the packages in this repository rather than pub.dev.
+dependency_overrides:
+  revfox_android:
+    path: ../revfox_android
+  revfox_ios:
+    path: ../revfox_ios
+  revfox_platform_interface:
+    path: ../revfox_platform_interface

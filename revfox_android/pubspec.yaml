@@ -1,0 +1,26 @@
+name: revfox_android
+description: "Android implementation of the revfox plugin, wrapping the native RevFox Android SDK (Play Billing)."
+version: 0.1.0
+homepage: https://github.com/RevenueFox/revfox-flutter
+repository: https://github.com/RevenueFox/revfox-flutter/tree/main/revfox_android
+issue_tracker: https://github.com/RevenueFox/revfox-flutter/issues
+
+environment:
+  sdk: ^3.5.0
+  flutter: '>=3.24.0'
+
+flutter:
+  plugin:
+    implements: revfox
+    platforms:
+      android:
+        package: com.revfox.flutter
+        pluginClass: RevFoxFlutterPlugin
+
+dependencies:
+  flutter:
+    sdk: flutter
+  revfox_platform_interface: ^0.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
