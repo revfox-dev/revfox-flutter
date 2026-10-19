@@ -212,6 +212,109 @@ class RevFox {
   /// The attribution keyword, for example from Apple Search Ads.
   Future<void> setKeyword(String? keyword) => _setAttribute('keyword', keyword);
 
+  /// The attribution creative.
+  Future<void> setCreative(String? creative) =>
+      _setAttribute('creative', creative);
+
+  // The customer's or install's ID in other tools, so their integrations can
+  // send purchase events to the right person. IDs of the install in
+  // attribution tools (Adjust, AppsFlyer, Firebase, ...) are kept on sign-out;
+  // IDs of the user in analytics and messaging tools belong to the customer.
+
+  /// The Adjust device ID (`Adjust.adid`).
+  Future<void> setAdjustID(String? adjustID) =>
+      _setAttribute('adjustID', adjustID);
+
+  /// The AppsFlyer ID (`AppsFlyerLib.getAppsFlyerUID`).
+  Future<void> setAppsflyerID(String? appsflyerID) =>
+      _setAttribute('appsflyerID', appsflyerID);
+
+  /// The Appstack ID.
+  Future<void> setAppstackID(String? appstackID) =>
+      _setAttribute('appstackID', appstackID);
+
+  /// The Facebook SDK's anonymous ID (`AppEvents.anonymousID`).
+  Future<void> setFBAnonymousID(String? fbAnonymousID) =>
+      _setAttribute('fbAnonymousID', fbAnonymousID);
+
+  /// The Firebase Analytics app instance ID.
+  Future<void> setFirebaseAppInstanceID(String? firebaseAppInstanceID) =>
+      _setAttribute('firebaseAppInstanceID', firebaseAppInstanceID);
+
+  /// The Kochava device ID.
+  Future<void> setKochavaDeviceID(String? kochavaDeviceID) =>
+      _setAttribute('kochavaDeviceID', kochavaDeviceID);
+
+  /// The Singular device ID.
+  Future<void> setSingularDeviceID(String? singularDeviceID) =>
+      _setAttribute('singularDeviceID', singularDeviceID);
+
+  /// The Tenjin analytics installation ID.
+  Future<void> setTenjinAnalyticsInstallationID(
+          String? tenjinAnalyticsInstallationID) =>
+      _setAttribute(
+          'tenjinAnalyticsInstallationID', tenjinAnalyticsInstallationID);
+
+  /// The Airship channel ID.
+  Future<void> setAirshipChannelID(String? airshipChannelID) =>
+      _setAttribute('airshipChannelID', airshipChannelID);
+
+  /// The Amplitude device ID.
+  Future<void> setAmplitudeDeviceID(String? amplitudeDeviceID) =>
+      _setAttribute('amplitudeDeviceID', amplitudeDeviceID);
+
+  /// The Amplitude user ID.
+  Future<void> setAmplitudeUserID(String? amplitudeUserID) =>
+      _setAttribute('amplitudeUserID', amplitudeUserID);
+
+  /// The Mixpanel distinct ID.
+  Future<void> setMixpanelDistinctID(String? mixpanelDistinctID) =>
+      _setAttribute('mixpanelDistinctID', mixpanelDistinctID);
+
+  /// The mParticle ID (MPID).
+  Future<void> setMparticleID(String? mparticleID) =>
+      _setAttribute('mparticleID', mparticleID);
+
+  /// The OneSignal ID.
+  Future<void> setOnesignalID(String? onesignalID) =>
+      _setAttribute('onesignalID', onesignalID);
+
+  /// The OneSignal external user ID.
+  Future<void> setOnesignalUserID(String? onesignalUserID) =>
+      _setAttribute('onesignalUserID', onesignalUserID);
+
+  /// The CleverTap ID.
+  Future<void> setCleverTapID(String? cleverTapID) =>
+      _setAttribute('cleverTapID', cleverTapID);
+
+  /// The PostHog distinct ID.
+  Future<void> setPostHogUserID(String? postHogUserID) =>
+      _setAttribute('postHogUserID', postHogUserID);
+
+  /// The Customer.io ID.
+  Future<void> setCustomerioID(String? customerioID) =>
+      _setAttribute('customerioID', customerioID);
+
+  /// The Iterable user ID.
+  Future<void> setIterableUserID(String? iterableUserID) =>
+      _setAttribute('iterableUserID', iterableUserID);
+
+  /// The Iterable campaign that led to the purchase.
+  Future<void> setIterableCampaignID(String? iterableCampaignID) =>
+      _setAttribute('iterableCampaignID', iterableCampaignID);
+
+  /// The Iterable template that led to the purchase.
+  Future<void> setIterableTemplateID(String? iterableTemplateID) =>
+      _setAttribute('iterableTemplateID', iterableTemplateID);
+
+  /// The Braze user alias name; set with [setBrazeAliasLabel].
+  Future<void> setBrazeAliasName(String? brazeAliasName) =>
+      _setAttribute('brazeAliasName', brazeAliasName);
+
+  /// The Braze user alias label; set with [setBrazeAliasName].
+  Future<void> setBrazeAliasLabel(String? brazeAliasLabel) =>
+      _setAttribute('brazeAliasLabel', brazeAliasLabel);
+
   /// Turns on Apple Search Ads attribution. **iOS only**; ignored on
   /// Android.
   ///
