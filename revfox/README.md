@@ -184,6 +184,11 @@ Google Play only returns products to the app that owns them. To buy from the exa
 Android, set `revfox.applicationId` in `~/.gradle/gradle.properties` to your Play Console
 package name.
 
+## Documentation
+
+The full guide is at [revfox.dev/docs-flutter.html](https://revfox.dev/docs-flutter.html), and the
+[RevFox docs](https://revfox.dev/docs.html) cover the server, webhooks and the server API.
+
 ## License
 
 MIT, copyright (c) 2026 The RevFox Authors, listed in [AUTHORS](AUTHORS). See [LICENSE](LICENSE).

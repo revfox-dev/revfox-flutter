@@ -26,7 +26,7 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<!-- The example app talks to a RevFox ingest server running on the
+		<!-- The example app talks to a RevFox API server running on the
 		     development machine over plain http. -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
