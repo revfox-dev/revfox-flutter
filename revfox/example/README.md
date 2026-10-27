@@ -1,8 +1,8 @@
 # RevFox Example
 
 A Flutter harness for exercising the plugin against a RevFox backend. It mirrors the
-native [iOS](https://github.com/RevenueFox/revfox-ios/tree/main/Examples/RevFoxExample)
-and [Android](https://github.com/RevenueFox/revfox-android/tree/main/sample) examples
+native [iOS](https://github.com/revfox-dev/revfox-ios/tree/main/Examples/RevFoxExample)
+and [Android](https://github.com/revfox-dev/revfox-android/tree/main/sample) examples
 screen for screen, and uses the same bundle id (`com.revfox.example`) and application id
 (`com.revfox.sample`) so it works against the same backend apps.
 
@@ -11,7 +11,7 @@ repository README), so local changes to any of the three are picked up on the ne
 
 ## Run the backend
 
-From the [revfox](https://github.com/RevenueFox/revfox) checkout:
+From the [revfox](https://github.com/revfox-dev/revfox) checkout:
 
 ```bash
 cd backend

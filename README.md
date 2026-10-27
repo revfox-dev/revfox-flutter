@@ -10,8 +10,8 @@ laid out like Flutter's own plugins:
 |---|---|
 | [`revfox`](revfox/) | The package apps depend on: the `RevFox` API. Pulls in the right platform package itself. |
 | [`revfox_platform_interface`](revfox_platform_interface/) | The shared types and `RevFoxPlatform`, the contract each platform implements, with its method channel default. |
-| [`revfox_android`](revfox_android/) | The Android implementation, wrapping [revfox-android](https://github.com/RevenueFox/revfox-android) (Play Billing). |
-| [`revfox_ios`](revfox_ios/) | The iOS implementation, wrapping [revfox-ios](https://github.com/RevenueFox/revfox-ios) (StoreKit 2). |
+| [`revfox_android`](revfox_android/) | The Android implementation, wrapping [revfox-android](https://github.com/revfox-dev/revfox-android) (Play Billing). |
+| [`revfox_ios`](revfox_ios/) | The iOS implementation, wrapping [revfox-ios](https://github.com/revfox-dev/revfox-ios) (StoreKit 2). |
 
 The example app is in [`revfox/example`](revfox/example/). Each package has a
 `pubspec_overrides.yaml` that points at its siblings here, so changes across packages build

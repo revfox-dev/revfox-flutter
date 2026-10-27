@@ -3,8 +3,8 @@
 Open-source in-app purchase and subscription infrastructure for Flutter.
 
 This plugin is a thin bridge to the native RevFox SDKs —
-[revfox-ios](https://github.com/RevenueFox/revfox-ios) (StoreKit 2) and
-[revfox-android](https://github.com/RevenueFox/revfox-android) (Play Billing 8). They
+[revfox-ios](https://github.com/revfox-dev/revfox-ios) (StoreKit 2) and
+[revfox-android](https://github.com/revfox-dev/revfox-android) (Play Billing 8). They
 report purchases to a RevFox backend **you** run, and tell you what each customer is
 entitled to. There is no vendor in the middle: you point the SDK at your own server with
 one URL, and the data stays yours.
@@ -17,7 +17,7 @@ customer updates, and you build whatever screen you want on top.
 - Flutter 3.24+
 - iOS 15.0+
 - Android 6.0 (API 24, Flutter's own minimum)+
-- A running [RevFox backend](https://github.com/RevenueFox/revfox)
+- A running [RevFox backend](https://github.com/revfox-dev/revfox)
 
 ## Installation
 
@@ -153,8 +153,8 @@ to the user's identity, not used for tracking). Your own customer IDs and `colle
 (the IDFV) are yours to declare, like other data you pass in. So is data you pass to
 setters such as `setEmail` or the attribution and integration ID setters, in App Store Connect and
 Google Play's Data safety form; the
-[iOS](https://github.com/RevenueFox/revfox-ios#privacy) and
-[Android](https://github.com/RevenueFox/revfox-android#privacy) READMEs list the category for each.
+[iOS](https://github.com/revfox-dev/revfox-ios#privacy) and
+[Android](https://github.com/revfox-dev/revfox-android#privacy) READMEs list the category for each.
 
 ## Developing against local SDK checkouts
 

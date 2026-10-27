@@ -1,6 +1,6 @@
 # revfox_android
 
-This is the Android implementation of [`revfox`](https://pub.dev/packages/revfox), wrapping the native [RevFox Android SDK](https://github.com/RevenueFox/revfox-android) (Play Billing).
+This is the Android implementation of [`revfox`](https://pub.dev/packages/revfox), wrapping the native [RevFox Android SDK](https://github.com/revfox-dev/revfox-android) (Play Billing).
 
 ## Usage
 

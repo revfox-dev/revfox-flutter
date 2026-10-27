@@ -1,9 +1,9 @@
 name: revfox_ios
 description: "iOS implementation of the revfox plugin, wrapping the native RevFox iOS SDK (StoreKit 2)."
 version: 0.1.0
-homepage: https://github.com/RevenueFox/revfox-flutter
-repository: https://github.com/RevenueFox/revfox-flutter/tree/main/revfox_ios
-issue_tracker: https://github.com/RevenueFox/revfox-flutter/issues
+homepage: https://github.com/revfox-dev/revfox-flutter
+repository: https://github.com/revfox-dev/revfox-flutter/tree/main/revfox_ios
+issue_tracker: https://github.com/revfox-dev/revfox-flutter/issues
 
 environment:
   sdk: ^3.5.0

@@ -1,6 +1,6 @@
 # revfox_ios
 
-This is the iOS implementation of [`revfox`](https://pub.dev/packages/revfox), wrapping the native [RevFox iOS SDK](https://github.com/RevenueFox/revfox-ios) (StoreKit 2).
+This is the iOS implementation of [`revfox`](https://pub.dev/packages/revfox), wrapping the native [RevFox iOS SDK](https://github.com/revfox-dev/revfox-ios) (StoreKit 2).
 
 ## Usage
 

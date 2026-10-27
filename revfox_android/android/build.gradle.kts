@@ -2,7 +2,7 @@ group = "com.revfox.flutter"
 version = "0.1.0"
 
 // The native SDK this plugin wraps. Published on JitPack as
-// com.github.RevenueFox:revfox-android.
+// com.github.revfox-dev:revfox-android.
 val revfoxAndroidVersion = "0.1.0"
 
 // Set `revfox.useMavenLocal=true` in the app's android/gradle.properties to
@@ -33,7 +33,7 @@ rootProject.allprojects {
             }
         }
         maven("https://jitpack.io") {
-            content { includeGroup("com.github.RevenueFox") }
+            content { includeGroup("com.github.revfox-dev") }
         }
     }
 }
@@ -72,6 +72,6 @@ dependencies {
     if (useMavenLocal) {
         implementation("com.revfox:revfox-android:$revfoxAndroidVersion")
     } else {
-        implementation("com.github.RevenueFox:revfox-android:$revfoxAndroidVersion")
+        implementation("com.github.revfox-dev:revfox-android:$revfoxAndroidVersion")
     }
 }

@@ -7,7 +7,7 @@ Pod::Spec.new do |s|
                        reports transactions to a RevFox backend you run yourself, and
                        tells you what each customer is entitled to.
                        DESC
-  s.homepage         = 'https://github.com/RevenueFox/revfox-flutter/tree/main/revfox_ios'
+  s.homepage         = 'https://github.com/revfox-dev/revfox-flutter/tree/main/revfox_ios'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'The RevFox Authors' => 'tanyildiziresul@gmail.com' }
   s.source           = { :path => '.' }

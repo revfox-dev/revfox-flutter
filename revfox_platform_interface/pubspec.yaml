@@ -1,9 +1,9 @@
 name: revfox_platform_interface
 description: "A common platform interface for the revfox plugin: the types it shares and the contract each platform implements."
 version: 0.1.0
-homepage: https://github.com/RevenueFox/revfox-flutter
-repository: https://github.com/RevenueFox/revfox-flutter/tree/main/revfox_platform_interface
-issue_tracker: https://github.com/RevenueFox/revfox-flutter/issues
+homepage: https://github.com/revfox-dev/revfox-flutter
+repository: https://github.com/revfox-dev/revfox-flutter/tree/main/revfox_platform_interface
+issue_tracker: https://github.com/revfox-dev/revfox-flutter/issues
 
 environment:
   sdk: ^3.5.0
