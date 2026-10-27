@@ -15,7 +15,7 @@ customer updates, and you build whatever screen you want on top.
 ## Requirements
 
 - Flutter 3.24+
-- iOS 16.0+
+- iOS 15.0+
 - Android 6.0 (API 24, Flutter's own minimum)+
 - A running [RevFox backend](https://github.com/RevenueFox/revfox)
 
@@ -29,7 +29,7 @@ dependencies:
 **iOS.** RevFox is StoreKit 2 only, so raise the platform in `ios/Podfile`:
 
 ```ruby
-platform :ios, '16.0'
+platform :ios, '15.0'
 ```
 
 **Android.** Nothing to do. The native SDK comes from [JitPack](https://jitpack.io), and
