@@ -157,7 +157,8 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 null
             }
             "fetchProducts" -> respond(result) {
-                RevFox.fetchProducts(call.argument<List<String>>("ids")!!).remembered().map { it.encode() }
+                val ids = call.argument<List<String>>("ids")!!
+                RevFox.fetchProducts(ids).remembered().inRequestedOrder(ids).map { it.encode() }
             }
             "fetchPackage" -> respond(result) {
                 val pkg = RevFox.fetchPackage(call.argument<String>("id")!!)
@@ -293,6 +294,10 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
 
     private fun List<RevFoxProduct>.remembered(): List<ChannelProduct> =
         flatMap { it.flatten() }.onEach { products[it.id] = it }
+
+    /** The SDK groups base plans under their subscription; Dart gets them in the order it asked for. */
+    private fun List<ChannelProduct>.inRequestedOrder(ids: List<String>): List<ChannelProduct> =
+        sortedBy { product -> ids.indexOfFirst { it == product.id || it == product.id.substringBefore(':') } }
 
     private fun dartLogHandler() = RevFoxLogHandler { level, message ->
         mainHandler.post {
