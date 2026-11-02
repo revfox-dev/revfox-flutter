@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'The RevFox Authors' => 'tanyildiziresul@gmail.com' }
   s.source           = { :path => '.' }
-  s.source_files     = 'Classes/**/*'
+  s.source_files     = 'revfox_ios/Sources/revfox_ios/**/*'
 
   s.dependency 'Flutter'
   s.dependency 'RevFox', '~> 0.1.0'
