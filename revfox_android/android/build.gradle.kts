@@ -2,13 +2,13 @@ group = "com.revfox.flutter"
 version = "0.1.0"
 
 // The native SDK this plugin wraps. Published on Maven Central as
-// io.github.revfox-dev:revfox-android, and on JitPack as
+// dev.revfox:revfox-android, and on JitPack as
 // com.github.revfox-dev:revfox-android.
 val revfoxAndroidVersion = "0.1.0"
 
 // Set `revfox.useMavenLocal=true` in the app's android/gradle.properties to
 // build against a local checkout instead, after running
-// `./gradlew :revfox:publishReleasePublicationToMavenLocal` in revfox-android.
+// `./gradlew :revfox:publishToMavenLocal` in revfox-android.
 val useMavenLocal = (findProperty("revfox.useMavenLocal") as String?).toBoolean()
 
 // Set `revfox.useJitPack=true` to take the SDK from JitPack instead of Maven
@@ -34,7 +34,7 @@ rootProject.allprojects {
     repositories {
         if (useMavenLocal) {
             mavenLocal {
-                content { includeGroup("com.revfox") }
+                content { includeGroup("dev.revfox") }
             }
         }
         if (useJitPack) {
@@ -76,10 +76,6 @@ android {
 }
 
 dependencies {
-    val revfoxAndroid = when {
-        useMavenLocal -> "com.revfox:revfox-android"
-        useJitPack -> "com.github.revfox-dev:revfox-android"
-        else -> "io.github.revfox-dev:revfox-android"
-    }
-    implementation("$revfoxAndroid:$revfoxAndroidVersion")
+    val group = if (useJitPack && !useMavenLocal) "com.github.revfox-dev" else "dev.revfox"
+    implementation("$group:revfox-android:$revfoxAndroidVersion")
 }

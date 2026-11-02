@@ -180,7 +180,7 @@ revfox/
   exists, or `REVFOX_IOS_PATH`.
 - **Android** — `revfox/example/android/gradle.properties` sets `revfox.useMavenLocal=true`;
   publish the SDK first with
-  `./gradlew :revfox:publishReleasePublicationToMavenLocal` in `revfox-android`.
+  `./gradlew :revfox:publishToMavenLocal` in `revfox-android`.
 
 Then:
 
