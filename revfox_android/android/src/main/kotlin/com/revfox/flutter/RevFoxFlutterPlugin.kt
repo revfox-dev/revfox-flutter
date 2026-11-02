@@ -5,15 +5,16 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.android.billingclient.api.Purchase
+import com.revfox.PurchasesCompletedBy
 import com.revfox.RevFox
 import com.revfox.RevFoxConfiguration
 import com.revfox.RevFoxEnvironment
-import com.revfox.RevFoxError
+import com.revfox.RevFoxException
 import com.revfox.RevFoxLogHandler
 import com.revfox.RevFoxLogLevel
 import com.revfox.RevFoxPlatformInfo
 import com.revfox.RevFoxProduct
-import com.revfox.RevFoxTransactionFinisher
+import com.revfox.RevFoxPurchaseResult
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -29,15 +30,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.json.JSONException
 
-/** Bridges `package:revfox` to [RevFox.shared]. */
+/** Bridges `package:revfox` to [RevFox]. */
 public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, EventChannel.StreamHandler {
 
     private companion object {
         /**
-         * The arguments [RevFox.shared] was initialized with. It lives for the
+         * The arguments [RevFox] was initialized with. It lives for the
          * whole process while a Flutter hot restart does not, so the same call
          * arriving again is answered as a success rather than
          * `already_initialized`.
@@ -47,9 +49,9 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
 
         /**
          * Products handed to Dart, by id. Dart only sends an id back, and
-         * [RevFox.purchase] wants the product it came from.
+         * [RevFox.purchase] wants the product or base plan it came from.
          */
-        val products = ConcurrentHashMap<String, RevFoxProduct>()
+        val products = ConcurrentHashMap<String, ChannelProduct>()
     }
 
     private lateinit var context: Context
@@ -106,7 +108,7 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
         // A hot restart listens again without cancelling the old Dart stream.
         updates?.cancel()
         updates = scope.launch {
-            RevFox.shared.customerUpdates.collect { sink.success(it.encode()) }
+            RevFox.customer.filterNotNull().collect { sink.success(it.encode()) }
         }
     }
 
@@ -118,7 +120,6 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
     // endregion
 
     override fun onMethodCall(call: MethodCall, result: Result) {
-        val revfox = RevFox.shared
         when (call.method) {
             "setLogLevel" -> respond(result) {
                 RevFox.logLevel = RevFoxLogLevel.valueOf(call.argument<String>("level")!!)
@@ -129,24 +130,24 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 null
             }
             "initialize" -> respond(result) { initialize(call.arguments as Map<*, *>) }
-            "isInitialized" -> respond(result) { revfox.isInitialized }
-            "currentCustomerId" -> respond(result) { revfox.currentCustomerId }
-            "currentCustomer" -> respond(result) { revfox.currentCustomer?.encode() }
-            "setCustomer" -> respond(result) { revfox.setCustomer(call.argument<String>("id")!!).encode() }
+            "isInitialized" -> respond(result) { RevFox.isInitialized }
+            "currentCustomerId" -> respond(result) { RevFox.customerId }
+            "currentCustomer" -> respond(result) { RevFox.customer.value?.encode() }
+            "setCustomer" -> respond(result) { RevFox.setCustomer(call.argument<String>("id")!!).encode() }
             "clearCustomer" -> respond(result) {
-                revfox.clearCustomer()
+                RevFox.clearCustomer()
                 null
             }
             "setAttributes" -> respond(result) {
-                revfox.setAttributes(call.argument<Map<String, String?>>("attributes")!!)
+                RevFox.attributes.set(call.argument<Map<String, String?>>("attributes")!!)
                 null
             }
             "collectDeviceIdentifiers" -> respond(result) {
-                revfox.collectDeviceIdentifiers()
+                RevFox.attributes.collectDeviceIdentifiers()
                 null
             }
             "setAutomaticDeviceIdentifierCollectionEnabled" -> respond(result) {
-                revfox.automaticDeviceIdentifierCollectionEnabled = call.argument<Boolean>("enabled") ?: true
+                RevFox.attributes.automaticDeviceIdentifierCollectionEnabled = call.argument<Boolean>("enabled") ?: true
                 null
             }
             // Apple Search Ads attribution has no Android counterpart.
@@ -156,45 +157,48 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 null
             }
             "fetchProducts" -> respond(result) {
-                revfox.fetchProducts(call.argument<List<String>>("ids")!!).remembered().map { it.encode() }
+                RevFox.fetchProducts(call.argument<List<String>>("ids")!!).remembered().map { it.encode() }
             }
             "fetchPackage" -> respond(result) {
-                val pkg = revfox.fetchPackage(call.argument<String>("id")!!)
-                pkg.products.remembered()
-                pkg.encode()
+                val pkg = RevFox.fetchPackage(call.argument<String>("id")!!)
+                pkg.encode(pkg.products.remembered())
             }
             "purchase" -> respond(result) { purchase(call) }
             "submitPlayStorePurchase" -> respond(result) {
                 val purchase = try {
                     Purchase(call.argument<String>("originalJson")!!, call.argument<String>("signature")!!)
                 } catch (e: JSONException) {
-                    throw RevFoxError("invalid_purchase", "originalJson is not a Play purchase: ${e.message}")
+                    throw PluginException("invalid_purchase", "originalJson is not a Play purchase: ${e.message}")
                 }
-                revfox.submitTransaction(purchase).encode()
+                RevFox.syncPurchase(purchase).encode()
             }
             "submitAppStoreTransaction" -> result.error(
                 "unsupported_platform",
                 "submitAppStoreTransaction is iOS only. Use submitPlayStorePurchase on Android.",
                 null,
             )
-            "restorePurchases" -> respond(result) { revfox.restorePurchases().encode() }
+            "restorePurchases" -> respond(result) { RevFox.restorePurchases().encode() }
             else -> result.notImplemented()
         }
     }
 
     private fun initialize(arguments: Map<*, *>) {
-        if (RevFox.shared.isInitialized && arguments == initializedWith) return
+        if (RevFox.isInitialized && arguments == initializedWith) return
 
         // Customers report the plugin's version; it pins the native SDK's.
         (arguments["sdkVersion"] as String?)?.let { RevFox.setPlatformInfo(RevFoxPlatformInfo("flutter", it)) }
 
-        RevFox.shared.initialize(
+        RevFox.initialize(
             context,
             RevFoxConfiguration(
                 apiKey = arguments["apiKey"] as String,
                 baseUrl = arguments["baseUrl"] as String,
                 customerId = arguments["customerId"] as String?,
-                transactionFinisher = RevFoxTransactionFinisher.valueOf(arguments["transactionFinisher"] as String),
+                purchasesCompletedBy = when (val finisher = arguments["transactionFinisher"] as String) {
+                    "AUTOMATIC" -> PurchasesCompletedBy.REVFOX
+                    "MANUAL" -> PurchasesCompletedBy.MY_APP
+                    else -> throw IllegalArgumentException("Unknown transactionFinisher \"$finisher\".")
+                },
                 allowInsecure = arguments["allowInsecure"] as Boolean,
                 environment = (arguments["environment"] as String?)?.let(RevFoxEnvironment::valueOf),
                 consumableProductIds = (arguments["consumableProductIds"] as List<*>).map { it as String }.toSet(),
@@ -204,82 +208,91 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
     }
 
     private fun setAttribute(field: String, value: String?) {
-        val revfox = RevFox.shared
+        val attributes = RevFox.attributes
         when (field) {
-            "email" -> revfox.setEmail(value)
-            "displayName" -> revfox.setDisplayName(value)
-            "phoneNumber" -> revfox.setPhoneNumber(value)
-            "pushToken" -> revfox.setPushToken(value)
-            "advertisingIdentifier" -> revfox.setAdvertisingIdentifier(value)
+            "email" -> attributes.setEmail(value)
+            "displayName" -> attributes.setDisplayName(value)
+            "phoneNumber" -> attributes.setPhoneNumber(value)
+            "pushToken" -> attributes.setPushToken(value)
+            "advertisingIdentifier" -> attributes.setAdvertisingId(value)
             // App Tracking Transparency has no Android counterpart.
             "trackingAuthorizationStatus" -> Unit
-            "mediaSource" -> revfox.setMediaSource(value)
-            "campaign" -> revfox.setCampaign(value)
-            "adGroup" -> revfox.setAdGroup(value)
-            "ad" -> revfox.setAd(value)
-            "keyword" -> revfox.setKeyword(value)
-            "creative" -> revfox.setCreative(value)
-            "adjustID" -> revfox.setAdjustID(value)
-            "appsflyerID" -> revfox.setAppsflyerID(value)
-            "appstackID" -> revfox.setAppstackID(value)
-            "fbAnonymousID" -> revfox.setFBAnonymousID(value)
-            "firebaseAppInstanceID" -> revfox.setFirebaseAppInstanceID(value)
-            "kochavaDeviceID" -> revfox.setKochavaDeviceID(value)
-            "singularDeviceID" -> revfox.setSingularDeviceID(value)
-            "tenjinAnalyticsInstallationID" -> revfox.setTenjinAnalyticsInstallationID(value)
-            "airshipChannelID" -> revfox.setAirshipChannelID(value)
-            "amplitudeDeviceID" -> revfox.setAmplitudeDeviceID(value)
-            "amplitudeUserID" -> revfox.setAmplitudeUserID(value)
-            "mixpanelDistinctID" -> revfox.setMixpanelDistinctID(value)
-            "mparticleID" -> revfox.setMparticleID(value)
-            "onesignalID" -> revfox.setOnesignalID(value)
-            "onesignalUserID" -> revfox.setOnesignalUserID(value)
-            "cleverTapID" -> revfox.setCleverTapID(value)
-            "postHogUserID" -> revfox.setPostHogUserID(value)
-            "customerioID" -> revfox.setCustomerioID(value)
-            "iterableUserID" -> revfox.setIterableUserID(value)
-            "iterableCampaignID" -> revfox.setIterableCampaignID(value)
-            "iterableTemplateID" -> revfox.setIterableTemplateID(value)
-            "brazeAliasName" -> revfox.setBrazeAliasName(value)
-            "brazeAliasLabel" -> revfox.setBrazeAliasLabel(value)
-            else -> throw RevFoxError("invalid_attribute", "Unknown attribute \"$field\".")
+            "mediaSource" -> attributes.setMediaSource(value)
+            "campaign" -> attributes.setCampaign(value)
+            "adGroup" -> attributes.setAdGroup(value)
+            "ad" -> attributes.setAd(value)
+            "keyword" -> attributes.setKeyword(value)
+            "creative" -> attributes.setCreative(value)
+            "adjustID" -> attributes.setAdjustId(value)
+            "appsflyerID" -> attributes.setAppsflyerId(value)
+            "appstackID" -> attributes.setAppstackId(value)
+            "fbAnonymousID" -> attributes.setFbAnonymousId(value)
+            "firebaseAppInstanceID" -> attributes.setFirebaseAppInstanceId(value)
+            "kochavaDeviceID" -> attributes.setKochavaDeviceId(value)
+            "singularDeviceID" -> attributes.setSingularDeviceId(value)
+            "tenjinAnalyticsInstallationID" -> attributes.setTenjinAnalyticsInstallationId(value)
+            "airshipChannelID" -> attributes.setAirshipChannelId(value)
+            "amplitudeDeviceID" -> attributes.setAmplitudeDeviceId(value)
+            "amplitudeUserID" -> attributes.setAmplitudeUserId(value)
+            "mixpanelDistinctID" -> attributes.setMixpanelDistinctId(value)
+            "mparticleID" -> attributes.setMparticleId(value)
+            "onesignalID" -> attributes.setOnesignalId(value)
+            "onesignalUserID" -> attributes.setOnesignalUserId(value)
+            "cleverTapID" -> attributes.setCleverTapId(value)
+            "postHogUserID" -> attributes.setPostHogUserId(value)
+            "customerioID" -> attributes.setCustomerioId(value)
+            "iterableUserID" -> attributes.setIterableUserId(value)
+            "iterableCampaignID" -> attributes.setIterableCampaignId(value)
+            "iterableTemplateID" -> attributes.setIterableTemplateId(value)
+            "brazeAliasName" -> attributes.setBrazeAliasName(value)
+            "brazeAliasLabel" -> attributes.setBrazeAliasLabel(value)
+            else -> throw PluginException("invalid_attribute", "Unknown attribute \"$field\".")
         }
     }
 
     private suspend fun purchase(call: MethodCall): Map<String, Any?> {
-        val activity = activity ?: throw RevFoxError(
+        val activity = activity ?: throw PluginException(
             "no_activity",
             "A purchase needs a foreground activity for Google Play to show its sheet over.",
         )
         // Dart says which package the product was shown in: the cache keeps
         // one product per id, however it was last fetched.
-        val product = product(call.argument<String>("productId")!!).copy(packageId = call.argument<String>("packageId"))
-        val offer = call.argument<String>("offerId")?.let { offerId ->
-            (listOfNotNull(product.introductoryOffer) + product.promotionalOffers).firstOrNull { it.id == offerId }
-                ?: throw RevFoxError(
-                    "offer_not_found",
-                    "\"${product.id}\" has no offer \"$offerId\" this customer is eligible for.",
-                    mapOf("productId" to product.id, "offerId" to offerId),
-                )
+        val packageId = call.argument<String>("packageId")
+        val offerId = call.argument<String>("offerId")
+        val obfuscatedAccountId = call.argument<String>("obfuscatedAccountId")
+        val result: RevFoxPurchaseResult = when (val product = product(call.argument<String>("productId")!!)) {
+            is ChannelProduct.OneTime -> {
+                if (offerId != null) throw offerNotFound(product.id, offerId)
+                RevFox.purchase(activity, product.product.copy(packageId = packageId), obfuscatedAccountId)
+            }
+            is ChannelProduct.BasePlan -> {
+                val basePlan = product.basePlan.copy(packageId = packageId)
+                val offer = offerId?.let { id ->
+                    basePlan.offers.firstOrNull { it.id == id } ?: throw offerNotFound(product.id, id)
+                }
+                RevFox.purchase(activity, basePlan, offer, obfuscatedAccountId)
+            }
         }
-        return RevFox.shared.purchase(
-            activity,
-            product,
-            offer = offer,
-            obfuscatedAccountId = call.argument<String>("obfuscatedAccountId"),
-        ).encode()
+        return result.encode()
     }
 
-    private suspend fun product(id: String): RevFoxProduct =
+    private fun offerNotFound(productId: String, offerId: String) = PluginException(
+        "offer_not_found",
+        "\"$productId\" has no offer \"$offerId\" this customer is eligible for.",
+        mapOf("productId" to productId, "offerId" to offerId),
+    )
+
+    private suspend fun product(id: String): ChannelProduct =
         products[id]
-            ?: RevFox.shared.fetchProducts(listOf(id)).remembered().firstOrNull { it.id == id }
-            ?: throw RevFoxError(
+            ?: RevFox.fetchProducts(listOf(id)).remembered().firstOrNull { it.id == id }
+            ?: throw PluginException(
                 "product_not_found",
                 "Google Play does not know a product \"$id\".",
                 mapOf("productId" to id),
             )
 
-    private fun List<RevFoxProduct>.remembered(): List<RevFoxProduct> = onEach { products[it.id] = it }
+    private fun List<RevFoxProduct>.remembered(): List<ChannelProduct> =
+        flatMap { it.flatten() }.onEach { products[it.id] = it }
 
     private fun dartLogHandler() = RevFoxLogHandler { level, message ->
         mainHandler.post {
@@ -287,13 +300,16 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
         }
     }
 
-    /** Answers [result] with what [block] returns, or with the [RevFoxError] it throws. */
+    /** Answers [result] with what [block] returns, or with the [RevFoxException] it throws. */
     private fun respond(result: Result, block: suspend () -> Any?) {
         scope.launch {
             val value = try {
                 block()
-            } catch (e: RevFoxError) {
-                result.error(e.code, e.message, e.userInfo)
+            } catch (e: RevFoxException) {
+                result.error(e.channelCode, e.message, e.channelDetails())
+                return@launch
+            } catch (e: PluginException) {
+                result.error(e.code, e.message, e.details)
                 return@launch
             } catch (e: CancellationException) {
                 throw e
@@ -305,3 +321,10 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
         }
     }
 }
+
+/** A failure the plugin itself reports, under the same string codes as the SDK's. */
+private class PluginException(
+    val code: String,
+    message: String,
+    val details: Map<String, String> = emptyMap(),
+) : Exception(message)
