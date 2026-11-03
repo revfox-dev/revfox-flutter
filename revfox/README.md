@@ -26,16 +26,25 @@ dependencies:
   revfox: ^0.1.0
 ```
 
-**iOS.** RevFox is StoreKit 2 only, so raise the platform in `ios/Podfile`:
+**iOS.** The plugin works with both Swift Package Manager and CocoaPods. RevFox is
+StoreKit 2 only, so the app needs iOS 15 or later. With CocoaPods, raise the platform in
+`ios/Podfile`:
 
 ```ruby
 platform :ios, '15.0'
 ```
 
-**Android.** Nothing to do. The native SDK comes from [JitPack](https://jitpack.io), and
-the plugin adds that repository to your build itself. If your
-`settings.gradle(.kts)` sets `RepositoriesMode.FAIL_ON_PROJECT_REPOS`, add
-`maven("https://jitpack.io")` to its `dependencyResolutionManagement` repositories.
+**Android.** Nothing to do. The native SDK comes from Maven Central, which Flutter apps
+already use. To take it from [JitPack](https://jitpack.io) instead, add this to
+`android/gradle.properties`:
+
+```properties
+revfox.useJitPack=true
+```
+
+The plugin then adds the JitPack repository itself. If your `settings.gradle(.kts)` sets
+`RepositoriesMode.FAIL_ON_PROJECT_REPOS`, add `maven("https://jitpack.io")` to its
+`dependencyResolutionManagement` repositories.
 
 ## Quick start
 
@@ -171,7 +180,7 @@ revfox/
   exists, or `REVFOX_IOS_PATH`.
 - **Android** — `revfox/example/android/gradle.properties` sets `revfox.useMavenLocal=true`;
   publish the SDK first with
-  `./gradlew :revfox:publishReleasePublicationToMavenLocal` in `revfox-android`.
+  `./gradlew :revfox:publishToMavenLocal` in `revfox-android`.
 
 Then:
 
