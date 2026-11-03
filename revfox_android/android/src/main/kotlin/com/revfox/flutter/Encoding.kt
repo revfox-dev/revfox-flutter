@@ -110,8 +110,8 @@ internal fun ChannelProduct.encode(): Map<String, Any?> = when (this) {
         price = basePlan.price,
         subscriptionPeriod = basePlan.billingPeriod.encode(),
         subscriptionGroupId = basePlan.productId,
-        introductoryOffer = basePlan.offers.firstOrNull()?.encode("INTRODUCTORY"),
-        promotionalOffers = basePlan.offers.drop(1).mapNotNull { it.encode("PROMOTIONAL") },
+        introductoryOffer = basePlan.defaultOffer?.encode("INTRODUCTORY"),
+        promotionalOffers = (basePlan.offers - setOfNotNull(basePlan.defaultOffer)).mapNotNull { it.encode("PROMOTIONAL") },
         packageId = basePlan.packageId,
     )
 }
