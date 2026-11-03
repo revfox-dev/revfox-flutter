@@ -11,6 +11,7 @@ import 'logging.dart';
 import 'products.dart';
 import 'purchase.dart';
 import 'revfox_platform.dart';
+import 'store.dart';
 import 'version.dart';
 
 /// The default [RevFoxPlatform]: forwards every call over a method channel to
@@ -19,11 +20,15 @@ import 'version.dart';
 /// [RevFoxException].
 class MethodChannelRevFox extends RevFoxPlatform {
   MethodChannelRevFox()
-      : this.withChannels(const MethodChannel('revfox'),
-            const EventChannel('revfox/customer_updates'));
+      : this.withChannels(
+            const MethodChannel('revfox'),
+            const EventChannel('revfox/customer_updates'),
+            const EventChannel('revfox/purchase_intents'));
 
   @visibleForTesting
-  MethodChannelRevFox.withChannels(this.methodChannel, this.eventChannel) {
+  MethodChannelRevFox.withChannels(this.methodChannel, this.eventChannel,
+      [this.purchaseIntentChannel =
+          const EventChannel('revfox/purchase_intents')]) {
     methodChannel.setMethodCallHandler(_handleNativeCall);
   }
 
@@ -32,6 +37,14 @@ class MethodChannelRevFox extends RevFoxPlatform {
 
   @visibleForTesting
   final EventChannel eventChannel;
+
+  @visibleForTesting
+  final EventChannel purchaseIntentChannel;
+
+  late final Stream<RevFoxPurchaseIntent> _purchaseIntents =
+      purchaseIntentChannel
+          .receiveBroadcastStream()
+          .map((event) => decodePurchaseIntent(event as Json));
 
   // One native subscription, shared by every Dart listener. The native side
   // holds a single event sink per channel, so a second
@@ -153,6 +166,8 @@ class MethodChannelRevFox extends RevFoxPlatform {
     RevFoxPromoOffer? promoOffer,
     String? appAccountToken,
     String? obfuscatedAccountId,
+    bool isPersonalizedPrice = false,
+    RevFoxSubscriptionReplacement? replacing,
   }) async =>
       decodePurchaseResult((await _invoke<Json>('purchase', {
         'productId': product.id,
@@ -160,10 +175,22 @@ class MethodChannelRevFox extends RevFoxPlatform {
         // travels with it so the purchase reports it.
         'packageId': product.packageId,
         'offerId': offer?.id,
+        'offerKind': offer == null ? null : wireName(offer.kind),
         'promoOffer': promoOffer?.toMap(),
         'appAccountToken': appAccountToken,
         'obfuscatedAccountId': obfuscatedAccountId,
+        'isPersonalizedPrice': isPersonalizedPrice,
+        'replacing': replacing?.toMap(),
       }))!);
+
+  @override
+  Future<List<RevFoxOffer>> eligibleWinBackOffers(
+          RevFoxProduct product) async =>
+      decodeOffers(await _invoke<List<Object?>>(
+          'eligibleWinBackOffers', {'productId': product.id}));
+
+  @override
+  Stream<RevFoxPurchaseIntent> purchaseIntents() => _purchaseIntents;
 
   @override
   Future<RevFoxCustomer> submitAppStoreTransaction(
@@ -182,6 +209,29 @@ class MethodChannelRevFox extends RevFoxPlatform {
   @override
   Future<RevFoxCustomer> restorePurchases() async =>
       decodeCustomer((await _invoke<Json>('restorePurchases'))!);
+
+  @override
+  Future<void> showStoreMessages(Set<RevFoxStoreMessageType>? types) =>
+      _invoke('showStoreMessages', {'types': types?.map(wireName).toList()});
+
+  @override
+  Future<void> presentOfferCodeRedeemSheet() =>
+      _invoke('presentOfferCodeRedeemSheet');
+
+  @override
+  Future<void> showManageSubscriptions({String? subscriptionGroupId}) =>
+      _invoke('showManageSubscriptions',
+          {'subscriptionGroupId': subscriptionGroupId});
+
+  @override
+  Future<RevFoxRefundRequestStatus> beginRefundRequest(
+          RevFoxPurchaseStatus purchase) async =>
+      decodeRefundRequestStatus(await _invoke<String>(
+          'beginRefundRequest', {'purchaseId': purchase.id}));
+
+  @override
+  Future<RevFoxAppTransaction> appTransaction() async =>
+      decodeAppTransaction((await _invoke<Json>('appTransaction'))!);
 
   Future<T?> _invoke<T>(String method,
       [Map<String, Object?>? arguments]) async {

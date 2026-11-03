@@ -1,4 +1,6 @@
 import 'customer.dart';
+import 'errors.dart';
+import 'products.dart';
 
 /// A transaction as the backend recorded it, or as the device saw it when the
 /// backend could not be reached.
@@ -56,6 +58,62 @@ class RevFoxTransaction {
 
   /// **Android only.** The Play purchase token the backend verified.
   final String? purchaseToken;
+}
+
+/// **Android.** Replaces a subscription the customer already has, for an
+/// upgrade, downgrade or base plan switch. Without it Google Play starts a
+/// second subscription and bills for both. On iOS the App Store handles plan
+/// changes within a subscription group itself.
+class RevFoxSubscriptionReplacement {
+  const RevFoxSubscriptionReplacement({
+    required this.oldProductId,
+    required this.mode,
+  });
+
+  /// The subscription being replaced: `productId` or `productId:basePlanId`,
+  /// as `RevFoxPurchaseStatus.productId` reports it.
+  final String oldProductId;
+  final RevFoxReplacementMode mode;
+
+  Map<String, Object?> toMap() =>
+      {'oldProductId': oldProductId, 'mode': _snake(mode.name)};
+}
+
+/// When a plan change takes effect and how it is charged. Google Play decides
+/// which modes each change allows; switching to a prepaid plan allows only
+/// [chargeFullPrice]. A mode it refuses throws
+/// [RevFoxErrorCode.invalidPurchase].
+enum RevFoxReplacementMode {
+  /// Now. The unused time is credited towards the new plan.
+  withTimeProration,
+
+  /// Now, charging the price difference for the rest of the period.
+  chargeProratedPrice,
+
+  /// Now, charging the new plan's full price.
+  chargeFullPrice,
+
+  /// Now. The new price applies from the next renewal.
+  withoutProration,
+
+  /// At the next renewal. The purchase succeeds now, but the customer keeps
+  /// the old plan's benefits until then.
+  deferred,
+}
+
+String _snake(String name) =>
+    name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase();
+
+/// **iOS.** A purchase the customer started on the App Store, from a promoted
+/// in-app purchase or an in-app event. Nothing is bought until you call
+/// `RevFox.purchase(intent.product, offer: intent.offer)`.
+class RevFoxPurchaseIntent {
+  const RevFoxPurchaseIntent({required this.product, this.offer});
+
+  final RevFoxProduct product;
+
+  /// The offer the App Store promoted with the product, on iOS 18 and later.
+  final RevFoxOffer? offer;
 }
 
 /// What `RevFox.purchase` ended with. Switch over it exhaustively:

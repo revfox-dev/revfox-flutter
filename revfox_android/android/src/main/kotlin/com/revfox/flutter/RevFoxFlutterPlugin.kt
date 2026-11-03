@@ -1,7 +1,10 @@
 package com.revfox.flutter
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.android.billingclient.api.Purchase
@@ -15,6 +18,8 @@ import com.revfox.RevFoxLogLevel
 import com.revfox.RevFoxPlatformInfo
 import com.revfox.RevFoxProduct
 import com.revfox.RevFoxPurchaseResult
+import com.revfox.RevFoxReplacementMode
+import com.revfox.RevFoxSubscriptionReplacement
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -57,6 +62,7 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
     private lateinit var context: Context
     private lateinit var methods: MethodChannel
     private lateinit var events: EventChannel
+    private lateinit var purchaseIntents: EventChannel
     private lateinit var scope: CoroutineScope
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activity: Activity? = null
@@ -72,11 +78,18 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
         methods.setMethodCallHandler(this)
         events = EventChannel(binding.binaryMessenger, "revfox/customer_updates")
         events.setStreamHandler(this)
+        purchaseIntents = EventChannel(binding.binaryMessenger, "revfox/purchase_intents")
+        // Play has no purchases started from the store listing.
+        purchaseIntents.setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, sink: EventChannel.EventSink) = Unit
+            override fun onCancel(arguments: Any?) = Unit
+        })
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methods.setMethodCallHandler(null)
         events.setStreamHandler(null)
+        purchaseIntents.setStreamHandler(null)
         scope.cancel()
     }
 
@@ -179,6 +192,21 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 null,
             )
             "restorePurchases" -> respond(result) { RevFox.restorePurchases().encode() }
+            // Play lists win-back offers with the base plan's other offers.
+            "eligibleWinBackOffers" -> respond(result) { emptyList<Any>() }
+            "showStoreMessages" -> respond(result) {
+                RevFox.showInAppMessages(requireActivity("Google Play shows its messages over an activity."))
+                null
+            }
+            "showManageSubscriptions" -> respond(result) {
+                showManageSubscriptions(call.argument<String>("subscriptionGroupId"))
+                null
+            }
+            "presentOfferCodeRedeemSheet", "beginRefundRequest", "appTransaction" -> result.error(
+                "unsupported_platform",
+                "${call.method} is iOS only.",
+                null,
+            )
             else -> result.notImplemented()
         }
     }
@@ -201,6 +229,7 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                     else -> throw IllegalArgumentException("Unknown transactionFinisher \"$finisher\".")
                 },
                 allowInsecure = arguments["allowInsecure"] as Boolean,
+                showInAppMessagesAutomatically = arguments["showStoreMessagesAutomatically"] as Boolean? ?: true,
                 environment = (arguments["environment"] as String?)?.let(RevFoxEnvironment::valueOf),
                 consumableProductIds = (arguments["consumableProductIds"] as List<*>).map { it as String }.toSet(),
             ),
@@ -251,27 +280,67 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
         }
     }
 
+    private fun requireActivity(why: String): Activity =
+        activity ?: throw PluginException("no_activity", "No foreground activity. $why")
+
+    private fun showManageSubscriptions(productId: String?) {
+        val url = Uri.parse("https://play.google.com/store/account/subscriptions").buildUpon()
+            .apply {
+                if (productId != null) {
+                    appendQueryParameter("sku", productId)
+                    appendQueryParameter("package", context.packageName)
+                }
+            }
+            .build()
+        val intent = Intent(Intent.ACTION_VIEW, url)
+        val activity = activity
+        try {
+            if (activity != null) {
+                activity.startActivity(intent)
+            } else {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        } catch (e: ActivityNotFoundException) {
+            throw PluginException("store_problem", "Nothing on this device can open Google Play's subscriptions page.")
+        }
+    }
+
     private suspend fun purchase(call: MethodCall): Map<String, Any?> {
-        val activity = activity ?: throw PluginException(
-            "no_activity",
-            "A purchase needs a foreground activity for Google Play to show its sheet over.",
-        )
+        val activity = requireActivity("Google Play shows its purchase sheet over an activity.")
         // Dart says which package the product was shown in: the cache keeps
         // one product per id, however it was last fetched.
         val packageId = call.argument<String>("packageId")
         val offerId = call.argument<String>("offerId")
         val obfuscatedAccountId = call.argument<String>("obfuscatedAccountId")
+        val isPersonalizedPrice = call.argument<Boolean>("isPersonalizedPrice") ?: false
         val result: RevFoxPurchaseResult = when (val product = product(call.argument<String>("productId")!!)) {
             is ChannelProduct.OneTime -> {
                 if (offerId != null) throw offerNotFound(product.id, offerId)
-                RevFox.purchase(activity, product.product.copy(packageId = packageId), obfuscatedAccountId)
+                RevFox.purchase(
+                    activity,
+                    product.product.copy(packageId = packageId),
+                    obfuscatedAccountId,
+                    isPersonalizedPrice,
+                )
             }
             is ChannelProduct.BasePlan -> {
                 val basePlan = product.basePlan.copy(packageId = packageId)
                 val offer = offerId?.let { id ->
                     basePlan.offers.firstOrNull { it.id == id } ?: throw offerNotFound(product.id, id)
                 }
-                RevFox.purchase(activity, basePlan, offer, obfuscatedAccountId)
+                RevFox.purchase(
+                    activity,
+                    basePlan,
+                    offer,
+                    obfuscatedAccountId,
+                    isPersonalizedPrice,
+                    replacing = call.argument<Map<String, String>>("replacing")?.let { replacement ->
+                        RevFoxSubscriptionReplacement(
+                            oldProductId = replacement.getValue("oldProductId"),
+                            mode = RevFoxReplacementMode.valueOf(replacement.getValue("mode")),
+                        )
+                    },
+                )
             }
         }
         return result.encode()

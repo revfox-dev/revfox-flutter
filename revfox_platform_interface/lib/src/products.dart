@@ -7,7 +7,13 @@ enum RevFoxProductKind {
   nonRenewableSubscription,
 }
 
-enum RevFoxOfferKind { introductory, promotional }
+enum RevFoxOfferKind {
+  introductory,
+  promotional,
+
+  /// **iOS 18 and later.** For customers whose subscription lapsed.
+  winBack,
+}
 
 enum RevFoxOfferPaymentMode { payAsYouGo, payUpFront, freeTrial }
 
@@ -44,6 +50,7 @@ class RevFoxProduct {
     required this.isFamilyShareable,
     this.introductoryOffer,
     this.promotionalOffers = const [],
+    this.winBackOffers = const [],
     this.packageId,
   });
 
@@ -67,9 +74,27 @@ class RevFoxProduct {
   final String? subscriptionGroupId;
   final bool isFamilyShareable;
 
-  /// On Android, the offer `purchase` applies when you do not name one.
+  /// The offer `purchase` applies when you do not name one, or `null` when
+  /// the customer is not eligible for any.
+  ///
+  /// On iOS, the App Store introductory offer, present only while the
+  /// customer is eligible. On Android, the eligible Play offer with the
+  /// longest free trial, then the one that costs least before the base price.
   final RevFoxOffer? introductoryOffer;
+
+  /// On iOS, the App Store promotional offers; pass one to `purchase` and the
+  /// RevFox backend signs it. On Android, the other eligible Play offers.
   final List<RevFoxOffer> promotionalOffers;
+
+  /// **iOS 18 and later.** Every win-back offer configured for the product,
+  /// eligible or not. Ask `RevFox.eligibleWinBackOffers` which ones the
+  /// customer can redeem. Always empty on Android.
+  final List<RevFoxOffer> winBackOffers;
+
+  /// Whether a purchase applies an introductory offer now. The stores
+  /// already leave out offers the customer can't take, so this is
+  /// `introductoryOffer != null`.
+  bool get isEligibleForIntroOffer => introductoryOffer != null;
 
   /// The RevFox package this product was fetched through with
   /// `RevFox.getPackage`, or `null` for a product fetched on its own.
@@ -80,7 +105,8 @@ class RevFoxProduct {
   String toString() => 'RevFoxProduct($id, $displayPrice)';
 }
 
-/// A discounted phase of a subscription.
+/// A discounted start to a subscription. The top-level price fields describe
+/// its first phase; [phases] has all of them.
 class RevFoxOffer {
   const RevFoxOffer({
     this.id,
@@ -90,6 +116,8 @@ class RevFoxOffer {
     required this.displayPrice,
     required this.period,
     required this.periodCount,
+    this.tags = const [],
+    this.phases = const [],
   });
 
   /// The App Store offer id, or the Play offer id.
@@ -99,6 +127,33 @@ class RevFoxOffer {
   final double price;
   final String displayPrice;
   final RevFoxSubscriptionPeriod period;
+  final int periodCount;
+
+  /// **Android.** The offer's tags from Play Console. Always empty on iOS.
+  final List<String> tags;
+
+  /// Every discounted phase, in order, before the base price applies. One on
+  /// iOS; up to two on Android, such as a free week and then three months at
+  /// half price.
+  final List<RevFoxOfferPhase> phases;
+}
+
+/// One discounted phase of a [RevFoxOffer].
+class RevFoxOfferPhase {
+  const RevFoxOfferPhase({
+    required this.paymentMode,
+    required this.price,
+    required this.displayPrice,
+    required this.period,
+    required this.periodCount,
+  });
+
+  final RevFoxOfferPaymentMode paymentMode;
+  final double price;
+  final String displayPrice;
+  final RevFoxSubscriptionPeriod period;
+
+  /// How many [period]s the phase lasts.
   final int periodCount;
 }
 

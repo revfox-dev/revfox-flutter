@@ -13,4 +13,5 @@ export 'src/method_channel_revfox.dart';
 export 'src/products.dart';
 export 'src/purchase.dart';
 export 'src/revfox_platform.dart';
+export 'src/store.dart';
 export 'src/version.dart';

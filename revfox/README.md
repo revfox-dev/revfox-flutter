@@ -115,8 +115,43 @@ await RevFox.setPushToken(token);
 await RevFox.setAttributes({'plan': 'team'});
 ```
 
-Every failure is a `RevFoxException` whose `code` matches the native SDKs
-(`not_initialized`, `purchase_failed`, `package_not_found`, …).
+Every failure is a `RevFoxException` whose `code` matches the native SDKs. `RevFoxErrorCode`
+has a constant for each, such as `RevFoxErrorCode.purchaseNotAllowed` or
+`RevFoxErrorCode.storeProblem`, and both stores report the same code where they have an
+equivalent failure.
+
+## Offers and plan changes
+
+`product.introductoryOffer` is what a purchase applies by default, present only while the
+customer can take it (`product.isEligibleForIntroOffer`). Each offer lists its discounted
+`phases`, and on Android its Play Console `tags`. Pass any offer as `purchase(product, offer:)`:
+
+- **Android:** any of the product's Play offers.
+- **iOS:** a promotional offer, which your RevFox server signs, or one of
+  `RevFox.eligibleWinBackOffers(product)` (iOS 18 and later).
+
+On Android, change plan by passing the subscription being replaced. Without it Play starts a
+second subscription:
+
+```dart
+await RevFox.purchase(
+  yearly,
+  replacing: const RevFoxSubscriptionReplacement(
+    oldProductId: 'pro:monthly',
+    mode: RevFoxReplacementMode.withTimeProration,
+  ),
+);
+```
+
+## Store sheets and messages
+
+- `RevFox.showStoreMessages()`: StoreKit messages on iOS, Google Play's in-app messages (such
+  as a declined payment) on Android. They show on their own unless
+  `showStoreMessagesAutomatically: false`.
+- `RevFox.showManageSubscriptions()`: Apple's sheet, or Play's subscriptions page.
+- iOS only: `presentOfferCodeRedeemSheet()`, `beginRefundRequest(purchase)`,
+  `appTransaction()`, and `RevFox.purchaseIntents` for purchases started on the App Store.
+  These throw `unsupported_platform` on Android, and `purchaseIntents` never emits there.
 
 ## Observer mode
 
@@ -144,8 +179,11 @@ Android-only and ignored on the other platform.
 | | iOS | Android |
 |---|---|---|
 | Product ids | App Store product id | `productId:basePlanId` per subscription base plan; plain id for one-time products |
-| `purchase(offer:)` | — | One of the product's Play offers; defaults to its `introductoryOffer` |
-| `purchase(promoOffer:)` | Server-signed promotional offer | — |
+| `purchase(offer:)` | A promotional offer your RevFox server signs, or a win-back offer | One of the product's Play offers |
+| `purchase(promoOffer:)` | Promotional offer signed by your own server | — |
+| `purchase(isPersonalizedPrice:, replacing:)` | ignored | Personalised-price disclosure; plan change |
+| `introductoryOffer` | App Store introductory offer, while eligible | Eligible offer with the longest free trial, then the lowest intro cost |
+| Offer `phases`, `tags` | One phase; no tags | Up to two discounted phases; Play Console tags |
 | Account link | `appAccountToken` (a UUID) | `obfuscatedAccountId` |
 | `RevFoxConfiguration.environment` | — (from the signature) | Overrides debuggable → sandbox, release → production |
 | `consumableProductIds` | — (StoreKit knows) | Products RevFox consumes rather than acknowledges |

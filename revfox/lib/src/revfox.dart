@@ -325,19 +325,33 @@ abstract final class RevFox {
   /// `purchase_unavailable`.
   ///
   /// - [product]: from [getProducts] or [getPackage].
-  /// - [offer]: **Android.** One of the product's offers. Defaults to its
-  ///   [RevFoxProduct.introductoryOffer] when the customer is eligible.
-  /// - [promoOffer]: **iOS.** A promotional offer signed by your server.
+  /// - [offer]: one of the product's offers. Without it the
+  ///   [RevFoxProduct.introductoryOffer] applies, if any.
+  ///   - Android: any of its Play offers.
+  ///   - iOS: a [RevFoxProduct.promotionalOffers] entry, which the RevFox
+  ///     backend signs with the app's In-App Purchase key, or one of
+  ///     [eligibleWinBackOffers]. Can't be combined with [promoOffer].
+  /// - [promoOffer]: **iOS.** A promotional offer signed by your own server.
   /// - [appAccountToken]: **iOS.** A UUID tying the purchase to your own
   ///   account. Defaults to the anonymous customer id.
   /// - [obfuscatedAccountId]: **Android.** Ties the purchase to your own
   ///   account. Defaults to the anonymous customer id. No personal data.
+  /// - [isPersonalizedPrice]: **Android.** Set when the price was
+  ///   personalised by automated decision-making, so Google Play shows the
+  ///   disclosure EU law requires.
+  /// - [replacing]: **Android.** The subscription this one replaces, for an
+  ///   upgrade, downgrade or base plan switch. Without it Google Play starts
+  ///   a second subscription and bills for both. Throws
+  ///   [RevFoxErrorCode.oldSubscriptionNotFound] when this Google account
+  ///   doesn't own it.
   static Future<RevFoxPurchaseResult> purchase(
     RevFoxProduct product, {
     RevFoxOffer? offer,
     RevFoxPromoOffer? promoOffer,
     String? appAccountToken,
     String? obfuscatedAccountId,
+    bool isPersonalizedPrice = false,
+    RevFoxSubscriptionReplacement? replacing,
   }) =>
       _platform.purchase(
         product,
@@ -345,7 +359,32 @@ abstract final class RevFox {
         promoOffer: promoOffer,
         appAccountToken: appAccountToken,
         obfuscatedAccountId: obfuscatedAccountId,
+        isPersonalizedPrice: isPersonalizedPrice,
+        replacing: replacing,
       );
+
+  /// **iOS 18 and later.** The win-back offers this customer can redeem on
+  /// [product], best first. Buy one with `purchase(product, offer: offer)`.
+  /// Usually empty for someone subscribed now or never subscribed. Always
+  /// empty on Android, where Play lists win-back offers with the others.
+  static Future<List<RevFoxOffer>> eligibleWinBackOffers(
+          RevFoxProduct product) =>
+      _platform.eligibleWinBackOffers(product);
+
+  /// **iOS 16.4 and later.** Purchases the customer started on the App
+  /// Store, from a promoted in-app purchase or an in-app event. Listen from
+  /// launch and buy each one when the app is ready to:
+  ///
+  /// ```dart
+  /// RevFox.purchaseIntents.listen((intent) async {
+  ///   await RevFox.purchase(intent.product, offer: intent.offer);
+  /// });
+  /// ```
+  ///
+  /// An intent that arrived before anyone listened goes to the first
+  /// listener. Never emits on Android.
+  static Stream<RevFoxPurchaseIntent> get purchaseIntents =>
+      _platform.purchaseIntents();
 
   /// Re-attaches purchases the customer already owns to this install. Wire
   /// your "Restore Purchases" button to this.
@@ -375,6 +414,49 @@ abstract final class RevFox {
           {required String originalJson, required String signature}) =>
       _platform.submitPlayStorePurchase(
           originalJson: originalJson, signature: signature);
+
+  // endregion
+
+  // region Store UI
+
+  /// Shows the store's messages for the customer, when
+  /// [RevFoxConfiguration.showStoreMessagesAutomatically] is `false`.
+  ///
+  /// On iOS 16 and later, the StoreKit messages held since launch, oldest
+  /// first, limited to [types] when given. On Android, Google Play's in-app
+  /// messages, such as a declined payment the customer can fix there; Play
+  /// decides whether there is one, and [types] is ignored.
+  static Future<void> showStoreMessages({Set<RevFoxStoreMessageType>? types}) =>
+      _platform.showStoreMessages(types);
+
+  /// **iOS.** Shows Apple's sheet for redeeming a subscription offer code. A
+  /// redeemed code arrives through [customerUpdates].
+  static Future<void> presentOfferCodeRedeemSheet() =>
+      _platform.presentOfferCodeRedeemSheet();
+
+  /// Shows where the customer manages their subscriptions: Apple's sheet on
+  /// iOS, Google Play's subscriptions page on Android. Changes reach RevFox
+  /// through the store; the customer is refreshed when the sheet closes on
+  /// iOS, and when the app returns to the foreground on Android.
+  ///
+  /// [subscriptionGroupId] opens one subscription: a
+  /// [RevFoxProduct.subscriptionGroupId], on iOS 17 and later or on Android.
+  static Future<void> showManageSubscriptions({String? subscriptionGroupId}) =>
+      _platform.showManageSubscriptions(
+          subscriptionGroupId: subscriptionGroupId);
+
+  /// **iOS.** Shows Apple's sheet for asking a refund of an App Store
+  /// [purchase] from [RevFoxCustomer.purchases]. Apple decides, usually
+  /// within 48 hours; a granted refund reaches [customerUpdates].
+  static Future<RevFoxRefundRequestStatus> beginRefundRequest(
+          RevFoxPurchaseStatus purchase) =>
+      _platform.beginRefundRequest(purchase);
+
+  /// **iOS 16 and later.** When and in which version this Apple ID first got
+  /// the app. The first read can show an App Store sign-in, so call it only
+  /// when you need it.
+  static Future<RevFoxAppTransaction> appTransaction() =>
+      _platform.appTransaction();
 
   // endregion
 }

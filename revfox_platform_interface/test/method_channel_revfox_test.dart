@@ -34,6 +34,16 @@ Map<String, Object?> _customer(
       ],
     };
 
+final _trial = {
+  'id': 'trial',
+  'kind': 'INTRODUCTORY',
+  'paymentMode': 'FREE_TRIAL',
+  'price': '0',
+  'displayPrice': 'Free',
+  'period': {'unit': 'WEEK', 'value': 1},
+  'periodCount': 1,
+};
+
 final _product = {
   'id': 'pro:monthly',
   'kind': 'AUTO_RENEWABLE_SUBSCRIPTION',
@@ -46,15 +56,7 @@ final _product = {
   'subscriptionPeriod': {'unit': 'MONTH', 'value': 1},
   'subscriptionGroupId': 'pro',
   'isFamilyShareable': false,
-  'introductoryOffer': {
-    'id': 'trial',
-    'kind': 'INTRODUCTORY',
-    'paymentMode': 'FREE_TRIAL',
-    'price': '0',
-    'displayPrice': 'Free',
-    'period': {'unit': 'WEEK', 'value': 1},
-    'periodCount': 1,
-  },
+  'introductoryOffer': _trial,
   'promotionalOffers': <Object?>[],
 };
 
@@ -97,6 +99,7 @@ void main() {
       'allowInsecure': false,
       'environment': 'SANDBOX',
       'consumableProductIds': ['coins'],
+      'showStoreMessagesAutomatically': true,
       'sdkVersion': revfoxFlutterVersion,
     });
   });
@@ -165,9 +168,12 @@ void main() {
       'productId': 'pro:monthly',
       'packageId': null,
       'offerId': 'trial',
+      'offerKind': 'INTRODUCTORY',
       'promoOffer': null,
       'appAccountToken': null,
       'obfuscatedAccountId': null,
+      'isPersonalizedPrice': false,
+      'replacing': null,
     });
 
     answer = (_) => {'status': 'pending'};
@@ -198,6 +204,173 @@ void main() {
     expect(success.transaction.purchaseToken, 'token');
     expect(success.transaction.jws, isNull);
     expect(success.customer.benefits, ['pro']);
+  });
+
+  test('an offer without phases on the wire is its own single phase', () async {
+    answer = (_) => [_product];
+
+    final offer = (await revfox.getProducts(['pro'])).single.introductoryOffer!;
+
+    expect(offer.tags, isEmpty);
+    expect(offer.phases.single.paymentMode, RevFoxOfferPaymentMode.freeTrial);
+    expect(offer.phases.single.periodCount, 1);
+  });
+
+  test('decodes every offer phase, tags and win-back offers', () async {
+    final stepped = {
+      'id': 'stepped',
+      'kind': 'INTRODUCTORY',
+      'paymentMode': 'FREE_TRIAL',
+      'price': '0',
+      'displayPrice': 'Free',
+      'period': {'unit': 'WEEK', 'value': 1},
+      'periodCount': 1,
+      'tags': ['winback'],
+      'phases': [
+        {
+          'paymentMode': 'FREE_TRIAL',
+          'price': '0',
+          'displayPrice': 'Free',
+          'period': {'unit': 'WEEK', 'value': 1},
+          'periodCount': 1,
+        },
+        {
+          'paymentMode': 'PAY_AS_YOU_GO',
+          'price': '4.99',
+          'displayPrice': r'$4.99',
+          'period': {'unit': 'MONTH', 'value': 1},
+          'periodCount': 3,
+        },
+      ],
+    };
+    final winBack = {..._trial, 'id': 'comeback', 'kind': 'WIN_BACK'};
+    answer = (_) => [
+          {
+            ..._product,
+            'introductoryOffer': stepped,
+            'winBackOffers': [winBack],
+          },
+        ];
+
+    final product = (await revfox.getProducts(['pro'])).single;
+
+    final offer = product.introductoryOffer!;
+    expect(offer.tags, ['winback']);
+    expect(offer.phases.map((p) => p.price), [0, 4.99]);
+    expect(offer.phases.last.periodCount, 3);
+    expect(product.isEligibleForIntroOffer, isTrue);
+    expect(product.winBackOffers.single.kind, RevFoxOfferKind.winBack);
+
+    answer = (_) => {'status': 'userCancelled'};
+    await revfox.purchase(product, offer: product.winBackOffers.single);
+    expect((calls.last.arguments as Map)['offerKind'], 'WIN_BACK');
+  });
+
+  test('purchase sends a replacement and the personalised-price flag',
+      () async {
+    answer = (_) => [_product];
+    final product = (await revfox.getProducts(['pro'])).single;
+
+    answer = (_) => {'status': 'userCancelled'};
+    await revfox.purchase(
+      product,
+      isPersonalizedPrice: true,
+      replacing: const RevFoxSubscriptionReplacement(
+        oldProductId: 'basic:monthly',
+        mode: RevFoxReplacementMode.withTimeProration,
+      ),
+    );
+
+    final args = calls.last.arguments as Map;
+    expect(args['isPersonalizedPrice'], isTrue);
+    expect(args['replacing'],
+        {'oldProductId': 'basic:monthly', 'mode': 'WITH_TIME_PRORATION'});
+  });
+
+  test('store UI calls send their arguments and decode their answers',
+      () async {
+    answer = (call) => switch (call.method) {
+          'setCustomer' => _customer(),
+          'fetchProducts' => [_product],
+          'beginRefundRequest' => 'USER_CANCELLED',
+          'appTransaction' => {
+              'originalAppVersion': '1.0',
+              'originalPurchaseDate': 1700000000000,
+              'appVersion': '2.3',
+              'environment': 'SANDBOX',
+            },
+          'eligibleWinBackOffers' => [
+              {..._trial, 'kind': 'WIN_BACK'},
+            ],
+          _ => null,
+        };
+    final purchase = (await revfox.logIn('c1')).purchases.single;
+    final product = (await revfox.getProducts(['pro'])).single;
+    calls.clear();
+
+    await revfox.showStoreMessages({RevFoxStoreMessageType.billingIssue});
+    await revfox.showStoreMessages(null);
+    await revfox.showManageSubscriptions(subscriptionGroupId: 'pro');
+    await revfox.presentOfferCodeRedeemSheet();
+    expect(await revfox.beginRefundRequest(purchase),
+        RevFoxRefundRequestStatus.userCancelled);
+    final appTransaction = await revfox.appTransaction();
+    expect(appTransaction.originalAppVersion, '1.0');
+    expect(appTransaction.environment, RevFoxEnvironment.sandbox);
+    expect((await revfox.eligibleWinBackOffers(product)).single.kind,
+        RevFoxOfferKind.winBack);
+
+    expect(calls.map((c) => [c.method, c.arguments]), [
+      [
+        'showStoreMessages',
+        {
+          'types': ['BILLING_ISSUE']
+        }
+      ],
+      [
+        'showStoreMessages',
+        {'types': null}
+      ],
+      [
+        'showManageSubscriptions',
+        {'subscriptionGroupId': 'pro'}
+      ],
+      ['presentOfferCodeRedeemSheet', null],
+      [
+        'beginRefundRequest',
+        {'purchaseId': 'p1'}
+      ],
+      ['appTransaction', null],
+      [
+        'eligibleWinBackOffers',
+        {'productId': 'pro:monthly'}
+      ],
+    ]);
+  });
+
+  test('purchase intents arrive decoded', () async {
+    const intents = EventChannel('revfox_test/purchase_intents');
+    revfox = MethodChannelRevFox.withChannels(_methods, _events, intents);
+    messenger.setMockStreamHandler(
+      intents,
+      MockStreamHandler.inline(
+        onListen: (_, sink) =>
+            sink.success({'product': _product, 'offer': null}),
+      ),
+    );
+    addTearDown(() => messenger.setMockStreamHandler(intents, null));
+
+    final intent = await revfox.purchaseIntents().first;
+
+    expect(intent.product.id, 'pro:monthly');
+    expect(intent.offer, isNull);
+  });
+
+  test('error code constants are the native wire codes', () {
+    expect(RevFoxErrorCode.purchaseNotAllowed, 'purchase_not_allowed');
+    expect(
+        RevFoxErrorCode.oldSubscriptionNotFound, 'old_subscription_not_found');
+    expect(RevFoxErrorCode.unsupportedPlatform, 'unsupported_platform');
   });
 
   test('a product from a package is bought with that package', () async {

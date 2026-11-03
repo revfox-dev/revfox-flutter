@@ -2,6 +2,9 @@
 import Foundation
 import RevFox
 import StoreKit
+#if os(iOS)
+    import UIKit
+#endif
 
 /// Bridges `package:revfox` to `RevFox.shared`.
 public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
@@ -37,6 +40,12 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             binaryMessenger: registrar.messenger()
         )
         events.setStreamHandler(instance)
+
+        let intents = FlutterEventChannel(
+            name: "revfox/purchase_intents",
+            binaryMessenger: registrar.messenger()
+        )
+        intents.setStreamHandler(PurchaseIntents())
     }
 
     // MARK: - FlutterStreamHandler
@@ -59,6 +68,30 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
         updates?.cancel()
         updates = nil
         return nil
+    }
+
+    private final class PurchaseIntents: NSObject, FlutterStreamHandler {
+        private var intents: Task<Void, Never>?
+
+        func onListen(
+            withArguments arguments: Any?,
+            eventSink events: @escaping FlutterEventSink
+        ) -> FlutterError? {
+            intents?.cancel()
+            intents = Task { @MainActor in
+                for await intent in RevFox.shared.purchaseIntents {
+                    RevFoxFlutterPlugin.remember([intent.product])
+                    events(intent.encoded)
+                }
+            }
+            return nil
+        }
+
+        func onCancel(withArguments arguments: Any?) -> FlutterError? {
+            intents?.cancel()
+            intents = nil
+            return nil
+        }
     }
 
     // MARK: - Method calls
@@ -158,6 +191,42 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             )
         case "restorePurchases":
             respond(result) { try await revfox.restorePurchases().encoded }
+        case "eligibleWinBackOffers":
+            respond(result) {
+                let product = try await Self.product(id: Self.string(args, "productId"))
+                return try await revfox.eligibleWinBackOffers(for: product).map(\.encoded)
+            }
+        case "appTransaction":
+            respond(result) { try await revfox.appTransaction().encoded }
+        #if os(iOS)
+            case "showStoreMessages":
+                respond(result) {
+                    let types = try (args["types"] as? [String]).map(Self.storeMessageTypes)
+                    revfox.showStoreMessages(
+                        types: types ?? Set(RevFoxStoreMessageType.allCases),
+                        in: try Self.windowScene()
+                    )
+                    return nil
+                }
+            case "presentOfferCodeRedeemSheet":
+                respond(result) {
+                    try await revfox.presentOfferCodeRedeemSheet(in: Self.windowScene())
+                    return nil
+                }
+            case "showManageSubscriptions":
+                respond(result) {
+                    try await revfox.showManageSubscriptions(
+                        in: Self.windowScene(),
+                        subscriptionGroupId: args["subscriptionGroupId"] as? String
+                    )
+                    return nil
+                }
+            case "beginRefundRequest":
+                respond(result) {
+                    try await Self.beginRefundRequest(purchaseId: Self.string(args, "purchaseId"))
+                        .rawValue
+                }
+        #endif
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -191,7 +260,9 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 baseURL: baseURL,
                 customerId: args["customerId"] as? String,
                 transactionFinisher: finisher,
-                allowInsecure: args["allowInsecure"] as? Bool ?? false
+                allowInsecure: args["allowInsecure"] as? Bool ?? false,
+                showStoreMessagesAutomatically: args["showStoreMessagesAutomatically"] as? Bool
+                    ?? true
             )
         )
         initializedWith = arguments
@@ -260,12 +331,96 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
             }
             return uuid
         }
-        return try await RevFox.shared.purchase(
-            product,
-            offer: offer,
-            appAccountToken: token
-        )
+        guard let offerId = args["offerId"] as? String else {
+            return try await RevFox.shared.purchase(product, offer: offer, appAccountToken: token)
+        }
+        switch args["offerKind"] as? String {
+        case RevFoxOfferKind.winBack.rawValue:
+            return try await RevFox.shared.purchase(
+                product,
+                offer: offer,
+                winBackOffer: try Self.offer(offerId, in: product.winBackOffers, of: product),
+                appAccountToken: token
+            )
+        case RevFoxOfferKind.promotional.rawValue:
+            if offer != nil {
+                throw RevFoxError(
+                    code: "conflicting_offers",
+                    message: "A purchase can apply a promotional offer or a win-back offer, not both."
+                )
+            }
+            return try await RevFox.shared.purchase(
+                product,
+                promotionalOffer: try Self.offer(offerId, in: product.promotionalOffers, of: product),
+                appAccountToken: token
+            )
+        default:
+            return try await RevFox.shared.purchase(product, offer: offer, appAccountToken: token)
+        }
     }
+
+    private static func offer(
+        _ id: String,
+        in offers: [RevFoxOffer],
+        of product: RevFoxProduct
+    ) throws -> RevFoxOffer {
+        guard let offer = offers.first(where: { $0.id == id }) else {
+            throw RevFoxError(
+                code: "offer_not_found",
+                message: "\"\(product.id)\" has no offer \"\(id)\".",
+                userInfo: ["productId": product.id, "offerId": id]
+            )
+        }
+        return offer
+    }
+
+    #if os(iOS)
+        @MainActor
+        private static func beginRefundRequest(
+            purchaseId: String
+        ) async throws -> RevFoxRefundRequestStatus {
+            guard
+                let purchase = RevFox.shared.currentCustomer?.purchases
+                    .first(where: { $0.id == purchaseId })
+            else {
+                throw RevFoxError(
+                    code: "refund_unavailable",
+                    message: "No purchase \"\(purchaseId)\" on the current customer.",
+                    userInfo: ["purchaseId": purchaseId]
+                )
+            }
+            return try await RevFox.shared.beginRefundRequest(for: purchase, in: windowScene())
+        }
+
+        @MainActor
+        private static func windowScene() throws -> UIWindowScene {
+            guard
+                let scene = UIApplication.shared.connectedScenes
+                    .compactMap({ $0 as? UIWindowScene })
+                    .first(where: { $0.activationState == .foregroundActive })
+            else {
+                throw RevFoxError(
+                    code: "no_window_scene",
+                    message: "No foreground window scene to show the sheet in."
+                )
+            }
+            return scene
+        }
+
+        private static func storeMessageTypes(_ names: [String]) throws -> Set<RevFoxStoreMessageType> {
+            Set(
+                try names.map { name in
+                    guard let type = RevFoxStoreMessageType(rawValue: name) else {
+                        throw RevFoxError(
+                            code: "invalid_arguments",
+                            message: "Unknown store message type \"\(name)\"."
+                        )
+                    }
+                    return type
+                }
+            )
+        }
+    #endif
 
     /// Finds the transaction StoreKit holds under `id` and submits it. The
     /// unfinished list is checked first: in observer mode the app has usually
