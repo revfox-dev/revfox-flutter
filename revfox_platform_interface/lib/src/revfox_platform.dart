@@ -6,6 +6,7 @@ import 'logging.dart';
 import 'method_channel_revfox.dart';
 import 'products.dart';
 import 'purchase.dart';
+import 'store.dart';
 
 /// What every RevFox platform implementation provides. `package:revfox`
 /// forwards each call to [instance].
@@ -94,8 +95,16 @@ abstract class RevFoxPlatform extends PlatformInterface {
     RevFoxPromoOffer? promoOffer,
     String? appAccountToken,
     String? obfuscatedAccountId,
+    bool isPersonalizedPrice = false,
+    RevFoxSubscriptionReplacement? replacing,
   }) =>
       throw UnimplementedError('purchase');
+
+  Future<List<RevFoxOffer>> eligibleWinBackOffers(RevFoxProduct product) =>
+      throw UnimplementedError('eligibleWinBackOffers');
+
+  Stream<RevFoxPurchaseIntent> purchaseIntents() =>
+      throw UnimplementedError('purchaseIntents');
 
   Future<RevFoxCustomer> submitAppStoreTransaction(String transactionId) =>
       throw UnimplementedError('submitAppStoreTransaction');
@@ -106,4 +115,22 @@ abstract class RevFoxPlatform extends PlatformInterface {
 
   Future<RevFoxCustomer> restorePurchases() =>
       throw UnimplementedError('restorePurchases');
+
+  // Store UI
+
+  Future<void> showStoreMessages(Set<RevFoxStoreMessageType>? types) =>
+      throw UnimplementedError('showStoreMessages');
+
+  Future<void> presentOfferCodeRedeemSheet() =>
+      throw UnimplementedError('presentOfferCodeRedeemSheet');
+
+  Future<void> showManageSubscriptions({String? subscriptionGroupId}) =>
+      throw UnimplementedError('showManageSubscriptions');
+
+  Future<RevFoxRefundRequestStatus> beginRefundRequest(
+          RevFoxPurchaseStatus purchase) =>
+      throw UnimplementedError('beginRefundRequest');
+
+  Future<RevFoxAppTransaction> appTransaction() =>
+      throw UnimplementedError('appTransaction');
 }

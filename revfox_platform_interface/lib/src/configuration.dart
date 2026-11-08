@@ -21,6 +21,7 @@ class RevFoxConfiguration {
     this.allowInsecure = false,
     this.environment,
     this.consumableProductIds = const {},
+    this.showStoreMessagesAutomatically = true,
   });
 
   /// The app's API key from the RevFox dashboard. Use the key of the app for
@@ -50,6 +51,14 @@ class RevFoxConfiguration {
   /// already knows.
   final Set<String> consumableProductIds;
 
+  /// Whether the store's own messages show without you asking: on iOS,
+  /// StoreKit messages such as price-increase consent or a billing problem,
+  /// as soon as the app opens; on Android, Google Play's in-app messages,
+  /// such as a declined payment, once an activity resumes. Set `false` to
+  /// show them with `RevFox.showStoreMessages` when the app is ready, for
+  /// example after onboarding.
+  final bool showStoreMessagesAutomatically;
+
   Map<String, Object?> toMap() => {
         'apiKey': apiKey,
         'baseUrl': baseUrl,
@@ -58,5 +67,6 @@ class RevFoxConfiguration {
         'allowInsecure': allowInsecure,
         'environment': environment?.name.toUpperCase(),
         'consumableProductIds': consumableProductIds.toList(),
+        'showStoreMessagesAutomatically': showStoreMessagesAutomatically,
       };
 }

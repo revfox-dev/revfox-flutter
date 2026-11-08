@@ -66,7 +66,19 @@ extension RevFoxOffer {
             "displayPrice": displayPrice,
             "period": period.encoded,
             "periodCount": periodCount,
+            "tags": [String](),
+            "phases": [phase],
         ])
+    }
+
+    private var phase: [String: Any] {
+        [
+            "paymentMode": paymentMode.rawValue,
+            "price": decimal(price),
+            "displayPrice": displayPrice,
+            "period": period.encoded,
+            "periodCount": periodCount,
+        ]
     }
 }
 
@@ -86,6 +98,7 @@ extension RevFoxProduct {
             "isFamilyShareable": isFamilyShareable,
             "introductoryOffer": introductoryOffer?.encoded,
             "promotionalOffers": promotionalOffers.map(\.encoded),
+            "winBackOffers": winBackOffers.map(\.encoded),
             "packageId": packageId,
         ])
     }
@@ -127,6 +140,26 @@ extension RevFoxTransaction {
             "taxPercentage": taxPercentage,
             "benefits": benefits,
             "jws": jws,
+        ])
+    }
+}
+
+extension RevFoxPurchaseIntent {
+    var encoded: [String: Any] {
+        object([
+            "product": product.encoded,
+            "offer": offer?.encoded,
+        ])
+    }
+}
+
+extension RevFoxAppTransaction {
+    var encoded: [String: Any] {
+        object([
+            "originalAppVersion": originalAppVersion,
+            "originalPurchaseDate": millis(originalPurchaseDate),
+            "appVersion": appVersion,
+            "environment": environment.rawValue,
         ])
     }
 }

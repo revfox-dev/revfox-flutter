@@ -5,6 +5,7 @@ import com.revfox.RevFoxCustomer
 import com.revfox.RevFoxErrorCode
 import com.revfox.RevFoxException
 import com.revfox.RevFoxOffer
+import com.revfox.RevFoxPricingPhase
 import com.revfox.RevFoxOwnedPurchase
 import com.revfox.RevFoxPackage
 import com.revfox.RevFoxPeriod
@@ -71,21 +72,27 @@ private fun RevFoxPeriod.encode(): Map<String, Any?> = mapOf(
     "value" to count,
 )
 
-private fun RevFoxOffer.encode(kind: String): Map<String, Any?>? {
-    val phase = phases.firstOrNull() ?: return null
-    val paymentMode = when {
-        phase.price.amount.signum() == 0 -> "FREE_TRIAL"
-        phase.recurrence == RevFoxRecurrence.NONE -> "PAY_UP_FRONT"
+private fun RevFoxPricingPhase.encode(): Map<String, Any?> = mapOf(
+    "paymentMode" to when {
+        price.amount.signum() == 0 -> "FREE_TRIAL"
+        recurrence == RevFoxRecurrence.NONE -> "PAY_UP_FRONT"
         else -> "PAY_AS_YOU_GO"
-    }
-    return mapOf(
+    },
+    "price" to price.amount.toPlainString(),
+    "displayPrice" to price.formatted,
+    "period" to billingPeriod.encode(),
+    "periodCount" to maxOf(1, cycleCount),
+)
+
+/** Dart's phases stop before the base price, which an offer's last phase is. */
+private fun RevFoxOffer.encode(kind: String): Map<String, Any?>? {
+    val discounted = phases.dropLast(1).map { it.encode() }
+    val first = discounted.firstOrNull() ?: return null
+    return first + mapOf(
         "id" to id,
         "kind" to kind,
-        "paymentMode" to paymentMode,
-        "price" to phase.price.amount.toPlainString(),
-        "displayPrice" to phase.price.formatted,
-        "period" to phase.billingPeriod.encode(),
-        "periodCount" to maxOf(1, phase.cycleCount),
+        "tags" to tags,
+        "phases" to discounted,
     )
 }
 
@@ -110,8 +117,8 @@ internal fun ChannelProduct.encode(): Map<String, Any?> = when (this) {
         price = basePlan.price,
         subscriptionPeriod = basePlan.billingPeriod.encode(),
         subscriptionGroupId = basePlan.productId,
-        introductoryOffer = basePlan.offers.firstOrNull()?.encode("INTRODUCTORY"),
-        promotionalOffers = basePlan.offers.drop(1).mapNotNull { it.encode("PROMOTIONAL") },
+        introductoryOffer = basePlan.defaultOffer?.encode("INTRODUCTORY"),
+        promotionalOffers = (basePlan.offers - setOfNotNull(basePlan.defaultOffer)).mapNotNull { it.encode("PROMOTIONAL") },
         packageId = basePlan.packageId,
     )
 }
@@ -141,6 +148,7 @@ private fun productMap(
     "isFamilyShareable" to false,
     "introductoryOffer" to introductoryOffer,
     "promotionalOffers" to promotionalOffers,
+    "winBackOffers" to emptyList<Any>(),
     "packageId" to packageId,
 )
 

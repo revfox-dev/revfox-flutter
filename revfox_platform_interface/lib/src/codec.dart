@@ -1,6 +1,7 @@
 import 'customer.dart';
 import 'products.dart';
 import 'purchase.dart';
+import 'store.dart';
 
 // Decodes what the native side sends over the method channel. Maps arrive as
 // `Map<Object?, Object?>`; enums as the native SDKs' SCREAMING_SNAKE names;
@@ -67,9 +68,23 @@ RevFoxSubscriptionPeriod? _period(Object? value) {
   );
 }
 
-RevFoxOffer decodeOffer(Json map) => RevFoxOffer(
-      id: map['id'] as String?,
-      kind: _enum(RevFoxOfferKind.values, map['kind']),
+RevFoxOffer decodeOffer(Json map) {
+  final first = _phase(map);
+  final phases = _list(map['phases'], _phase);
+  return RevFoxOffer(
+    id: map['id'] as String?,
+    kind: _enum(RevFoxOfferKind.values, map['kind']),
+    paymentMode: first.paymentMode,
+    price: first.price,
+    displayPrice: first.displayPrice,
+    period: first.period,
+    periodCount: first.periodCount,
+    tags: _strings(map['tags']),
+    phases: phases.isEmpty ? [first] : phases,
+  );
+}
+
+RevFoxOfferPhase _phase(Json map) => RevFoxOfferPhase(
       paymentMode: _enum(RevFoxOfferPaymentMode.values, map['paymentMode']),
       price: _decimal(map['price']),
       displayPrice: map['displayPrice'] as String,
@@ -93,6 +108,7 @@ RevFoxProduct decodeProduct(Json map) => RevFoxProduct(
           ? null
           : decodeOffer(map['introductoryOffer'] as Json),
       promotionalOffers: _list(map['promotionalOffers'], decodeOffer),
+      winBackOffers: _list(map['winBackOffers'], decodeOffer),
       packageId: map['packageId'] as String?,
     );
 
@@ -130,6 +146,23 @@ RevFoxTransaction decodeTransaction(Json map) => RevFoxTransaction(
       jws: map['jws'] as String?,
       purchaseToken: map['purchaseToken'] as String?,
     );
+
+List<RevFoxOffer> decodeOffers(Object? list) => _list(list, decodeOffer);
+
+RevFoxPurchaseIntent decodePurchaseIntent(Json map) => RevFoxPurchaseIntent(
+      product: decodeProduct(map['product'] as Json),
+      offer: map['offer'] == null ? null : decodeOffer(map['offer'] as Json),
+    );
+
+RevFoxAppTransaction decodeAppTransaction(Json map) => RevFoxAppTransaction(
+      originalAppVersion: map['originalAppVersion'] as String,
+      originalPurchaseDate: _date(map['originalPurchaseDate'])!,
+      appVersion: map['appVersion'] as String,
+      environment: _enum(RevFoxEnvironment.values, map['environment']),
+    );
+
+RevFoxRefundRequestStatus decodeRefundRequestStatus(Object? wire) =>
+    _enum(RevFoxRefundRequestStatus.values, wire);
 
 RevFoxPurchaseResult decodePurchaseResult(Json map) => switch (map['status']) {
       'success' => RevFoxPurchaseSuccess(
