@@ -128,7 +128,25 @@ RevFoxPackage decodePackage(Json map) => RevFoxPackage(
       displayName: map['displayName'] as String?,
       products: decodeProducts(map['products']),
       metadata: (map['metadata'] as Json? ?? const {}).cast<String, String>(),
+      packageProducts: _list(map['packageProducts'], decodePackageProduct),
     );
+
+RevFoxPackageProduct decodePackageProduct(Json map) => RevFoxPackageProduct(
+      identifier: map['identifier'] as String,
+      // A type this version does not know is treated as custom.
+      type: RevFoxPackageProductType.values.firstWhere(
+          (v) => wireName(v) == map['type'],
+          orElse: () => RevFoxPackageProductType.custom),
+      displayName: map['displayName'] as String?,
+      storeIds: (map['storeIds'] as List<Object?>? ?? const []).cast<String>(),
+    );
+
+RevFoxPackages decodePackages(Json map) {
+  final all = {
+    for (final package in _list(map['all'], decodePackage)) package.id: package,
+  };
+  return RevFoxPackages(current: all[map['current']], all: all);
+}
 
 RevFoxTransaction decodeTransaction(Json map) => RevFoxTransaction(
       id: map['id'] as String,

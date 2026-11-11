@@ -414,6 +414,74 @@ void main() {
     expect((calls.last.arguments as Map)['packageId'], 'premium');
   });
 
+  test('getPackages decodes the current package and its products by type',
+      () async {
+    Map<String, Object?> package(
+            String id, List<Map<String, Object?>> products) =>
+        {
+          'id': id,
+          'displayName': null,
+          'products': [
+            {..._product, 'id': 'pro:monthly', 'packageId': id},
+            {..._product, 'id': 'pro:annual', 'packageId': id},
+          ],
+          'metadata': {'paywall_title': 'Go Pro'},
+          'packageProducts': products,
+        };
+    answer = (_) => {
+          'current': 'premium',
+          'all': [
+            package('premium', [
+              {
+                'identifier': 'monthly',
+                'type': 'MONTHLY',
+                'displayName': 'Monthly',
+                'storeIds': ['pro:monthly']
+              },
+              {
+                'identifier': 'annual',
+                'type': 'ANNUAL',
+                'storeIds': ['pro:annual']
+              },
+              {
+                'identifier': 'gift',
+                'type': 'SOMETHING_NEW',
+                'storeIds': ['pro']
+              },
+              {
+                'identifier': 'six_month',
+                'type': 'SIX_MONTH',
+                'storeIds': ['pro:six']
+              },
+            ]),
+            package('sale', []),
+          ],
+        };
+
+    final packages = await revfox.getPackages();
+
+    expect(calls.last.method, 'fetchPackages');
+    expect(packages.all.keys, ['premium', 'sale']);
+    final current = packages.current!;
+    expect(current.id, 'premium');
+    expect(current.metadata, {'paywall_title': 'Go Pro'});
+    expect(current.monthly?.id, 'pro:monthly');
+    expect(current.annual?.id, 'pro:annual');
+    // A subscription linked as a whole matches its first base plan.
+    expect(current.productWithIdentifier('gift')?.id, 'pro:monthly');
+    expect(current.packageProducts[2].type, RevFoxPackageProductType.custom);
+    // Linked on the dashboard, but the store did not return it.
+    expect(current.sixMonth, isNull);
+    expect(packages.all['sale']!.monthly, isNull);
+  });
+
+  test('getPackages without a current package', () async {
+    answer = (_) => {'all': <Object?>[]};
+    final packages = await revfox.getPackages();
+    expect(packages.current, isNull);
+    expect(packages.all, isEmpty);
+  });
+
   test('attributes are sent by field name', () async {
     await revfox.setAttribute('email', 'ada@example.com');
     await revfox.setAttribute('trackingAuthorizationStatus', 'notDetermined');

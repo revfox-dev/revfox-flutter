@@ -114,6 +114,14 @@ extension RevFoxPackage {
             "displayName": displayName,
             "products": products.map(\.encoded),
             "metadata": metadata,
+            "packageProducts": packageProducts.map { product in
+                object([
+                    "identifier": product.identifier,
+                    "type": product.type.rawValue,
+                    "displayName": product.displayName,
+                    "storeIds": product.storeIds,
+                ])
+            },
         ])
     }
 }

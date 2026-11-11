@@ -155,6 +155,10 @@ class MethodChannelRevFox extends RevFoxPlatform {
       decodePackage((await _invoke<Json>('fetchPackage', {'id': id}))!);
 
   @override
+  Future<RevFoxPackages> getPackages() async =>
+      decodePackages((await _invoke<Json>('fetchPackages'))!);
+
+  @override
   Future<List<RevFoxProduct>> getProducts(List<String> ids) async =>
       decodeProducts(
           await _invoke<List<Object?>>('fetchProducts', {'ids': ids}));

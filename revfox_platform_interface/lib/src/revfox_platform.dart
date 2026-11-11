@@ -84,6 +84,9 @@ abstract class RevFoxPlatform extends PlatformInterface {
   Future<RevFoxPackage> getPackage(String id) =>
       throw UnimplementedError('getPackage');
 
+  Future<RevFoxPackages> getPackages() =>
+      throw UnimplementedError('getPackages');
+
   Future<List<RevFoxProduct>> getProducts(List<String> ids) =>
       throw UnimplementedError('getProducts');
 

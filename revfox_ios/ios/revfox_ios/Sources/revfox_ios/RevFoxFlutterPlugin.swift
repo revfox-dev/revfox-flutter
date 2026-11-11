@@ -173,6 +173,18 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 Self.remember(package.products)
                 return package.encoded
             }
+        case "fetchPackages":
+            respond(result) {
+                let packages = try await revfox.fetchPackages()
+                for package in packages.all.values {
+                    Self.remember(package.products)
+                }
+                var encoded: [String: Any] = ["all": packages.all.values.map(\.encoded)]
+                if let current = packages.current?.id {
+                    encoded["current"] = current
+                }
+                return encoded
+            }
         case "purchase":
             respond(result) { try await Self.purchase(args).encoded }
         case "submitAppStoreTransaction":

@@ -177,6 +177,13 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val pkg = RevFox.fetchPackage(call.argument<String>("id")!!)
                 pkg.encode(pkg.products.remembered())
             }
+            "fetchPackages" -> respond(result) {
+                val packages = RevFox.fetchPackages()
+                mapOf(
+                    "current" to packages.current?.id,
+                    "all" to packages.all.values.map { it.encode(it.products.remembered()) },
+                )
+            }
             "purchase" -> respond(result) { purchase(call) }
             "submitPlayStorePurchase" -> respond(result) {
                 val purchase = try {

@@ -68,9 +68,9 @@ await RevFox.configure(
 Fetch what you sell, and sell it:
 
 ```dart
-final package = await RevFox.getPackage('default');
+final package = (await RevFox.getPackages()).current!;
 
-switch (await RevFox.purchase(package.products.first)) {
+switch (await RevFox.purchase(package.monthly!)) {
   case RevFoxPurchaseSuccess(:final customer):
     print('unlocked ${customer.benefits}');
   case RevFoxPurchaseCancelled():

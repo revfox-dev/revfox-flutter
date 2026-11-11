@@ -163,6 +163,14 @@ internal fun RevFoxPackage.encode(products: List<ChannelProduct>): Map<String, A
     "displayName" to displayName,
     "products" to products.map { it.encode() },
     "metadata" to metadata,
+    "packageProducts" to packageProducts.map {
+        mapOf(
+            "identifier" to it.identifier,
+            "type" to it.type.name,
+            "displayName" to it.displayName,
+            "storeIds" to it.storeIds,
+        )
+    },
 )
 
 private fun RevFoxPurchase.encode(): Map<String, Any?> = mapOf(

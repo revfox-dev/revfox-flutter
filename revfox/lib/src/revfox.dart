@@ -301,6 +301,11 @@ abstract final class RevFox {
   static Future<RevFoxPackage> getPackage(String id) =>
       _platform.getPackage(id);
 
+  /// Every package configured for this app, and the one marked current on the
+  /// dashboard. Show [RevFoxPackages.current] on the paywall to change what it
+  /// offers from the dashboard, without an app update.
+  static Future<RevFoxPackages> getPackages() => _platform.getPackages();
+
   /// Fetches products from the store. Ids the store does not know about are
   /// dropped, so the result can be shorter than [ids]; order follows [ids].
   ///
