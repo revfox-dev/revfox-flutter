@@ -91,9 +91,10 @@ class RevFoxProduct {
   /// customer can redeem. Always empty on Android.
   final List<RevFoxOffer> winBackOffers;
 
-  /// Whether a purchase applies an introductory offer now. The stores
-  /// already leave out offers the customer can't take, so this is
-  /// `introductoryOffer != null`.
+  /// Whether a purchase applies an introductory offer, as of when the product
+  /// was fetched. The stores already leave out offers the customer can't take,
+  /// so this is `introductoryOffer != null`. `RevFox.isEligibleForIntroOffer`
+  /// asks the store again.
   bool get isEligibleForIntroOffer => introductoryOffer != null;
 
   /// The RevFox package this product was fetched through with

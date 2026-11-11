@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revfox_platform_interface/revfox_platform_interface.dart';
+import 'package:revfox_platform_interface/src/codec.dart';
 
 const _methods = MethodChannel('revfox_test');
 const _events = EventChannel('revfox_test/customer_updates');
@@ -484,6 +485,14 @@ void main() {
     final packages = await revfox.getPackages();
     expect(packages.current, isNull);
     expect(packages.all, isEmpty);
+  });
+
+  test('isEligibleForIntroOffer asks for the product by id', () async {
+    answer = (_) => true;
+    final product = decodeProduct({..._product});
+    expect(await revfox.isEligibleForIntroOffer(product), isTrue);
+    expect(calls.last.method, 'isEligibleForIntroOffer');
+    expect((calls.last.arguments as Map)['productId'], product.id);
   });
 
   test('attributes are sent by field name', () async {

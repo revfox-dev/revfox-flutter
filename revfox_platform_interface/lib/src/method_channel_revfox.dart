@@ -194,6 +194,12 @@ class MethodChannelRevFox extends RevFoxPlatform {
           'eligibleWinBackOffers', {'productId': product.id}));
 
   @override
+  Future<bool> isEligibleForIntroOffer(RevFoxProduct product) async =>
+      await _invoke<bool>(
+          'isEligibleForIntroOffer', {'productId': product.id}) ??
+      false;
+
+  @override
   Stream<RevFoxPurchaseIntent> purchaseIntents() => _purchaseIntents;
 
   @override

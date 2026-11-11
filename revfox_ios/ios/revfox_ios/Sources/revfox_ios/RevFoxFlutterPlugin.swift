@@ -208,6 +208,11 @@ public final class RevFoxFlutterPlugin: NSObject, FlutterPlugin, FlutterStreamHa
                 let product = try await Self.product(id: Self.string(args, "productId"))
                 return try await revfox.eligibleWinBackOffers(for: product).map(\.encoded)
             }
+        case "isEligibleForIntroOffer":
+            respond(result) {
+                let product = try await Self.product(id: Self.string(args, "productId"))
+                return try await revfox.isEligibleForIntroOffer(product)
+            }
         case "appTransaction":
             respond(result) { try await revfox.appTransaction().encoded }
         #if os(iOS)

@@ -201,6 +201,12 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
             "restorePurchases" -> respond(result) { RevFox.restorePurchases().encode() }
             // Play lists win-back offers with the base plan's other offers.
             "eligibleWinBackOffers" -> respond(result) { emptyList<Any>() }
+            "isEligibleForIntroOffer" -> respond(result) {
+                when (val product = product(call.argument<String>("productId")!!)) {
+                    is ChannelProduct.BasePlan -> RevFox.isEligibleForIntroOffer(product.basePlan)
+                    is ChannelProduct.OneTime -> false
+                }
+            }
             "showStoreMessages" -> respond(result) {
                 RevFox.showInAppMessages(requireActivity("Google Play shows its messages over an activity."))
                 null

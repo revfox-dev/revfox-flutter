@@ -376,6 +376,17 @@ abstract final class RevFox {
           RevFoxProduct product) =>
       _platform.eligibleWinBackOffers(product);
 
+  /// Whether this customer can get [product]'s introductory offer (a free
+  /// trial or an introductory price) right now, asking the store again.
+  ///
+  /// A product's `introductoryOffer` is already only set when the customer
+  /// was eligible as it was fetched; use this to check again later, such as
+  /// after a purchase. On iOS Apple allows one per subscription group. On
+  /// Android it is whether Play lists an offer with a free or discounted
+  /// phase on the base plan. Always `false` for one-time products.
+  static Future<bool> isEligibleForIntroOffer(RevFoxProduct product) =>
+      _platform.isEligibleForIntroOffer(product);
+
   /// **iOS 16.4 and later.** Purchases the customer started on the App
   /// Store, from a promoted in-app purchase or an in-app event. Listen from
   /// launch and buy each one when the app is ready to:

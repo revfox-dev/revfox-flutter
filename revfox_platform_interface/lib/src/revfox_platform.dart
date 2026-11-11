@@ -106,6 +106,9 @@ abstract class RevFoxPlatform extends PlatformInterface {
   Future<List<RevFoxOffer>> eligibleWinBackOffers(RevFoxProduct product) =>
       throw UnimplementedError('eligibleWinBackOffers');
 
+  Future<bool> isEligibleForIntroOffer(RevFoxProduct product) =>
+      throw UnimplementedError('isEligibleForIntroOffer');
+
   Stream<RevFoxPurchaseIntent> purchaseIntents() =>
       throw UnimplementedError('purchaseIntents');
 
