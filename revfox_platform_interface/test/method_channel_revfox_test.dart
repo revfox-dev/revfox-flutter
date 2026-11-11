@@ -33,6 +33,7 @@ Map<String, Object?> _customer(
           'gracePeriodExpiresAt': 1702600000000,
           'periodType': 'TRIAL',
           'managementUrl': 'https://apps.apple.com/account/subscriptions',
+          'pendingProductId': 'pro_monthly',
         },
       ],
     };
@@ -150,6 +151,7 @@ void main() {
         Uri.parse('https://apps.apple.com/account/subscriptions'));
     expect(purchase.gracePeriodExpiresAt,
         DateTime.fromMillisecondsSinceEpoch(1702600000000));
+    expect(purchase.pendingProductId, 'pro_monthly');
   });
 
   test('reads an older native SDK, or a new period type, as full price',
@@ -159,6 +161,7 @@ void main() {
     purchase
       ..remove('gracePeriodExpiresAt')
       ..remove('managementUrl')
+      ..remove('pendingProductId')
       ..['periodType'] = 'SOMETHING_NEW';
     answer = (_) => customer;
 
@@ -166,6 +169,7 @@ void main() {
     expect(decoded.periodType, RevFoxPeriodType.normal);
     expect(decoded.managementUrl, isNull);
     expect(decoded.gracePeriodExpiresAt, isNull);
+    expect(decoded.pendingProductId, isNull);
   });
 
   test('decodes products and their offers', () async {

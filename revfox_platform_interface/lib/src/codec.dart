@@ -66,6 +66,7 @@ RevFoxPurchaseStatus decodePurchaseStatus(Json map) => RevFoxPurchaseStatus(
         String url => Uri.tryParse(url),
         _ => null,
       },
+      pendingProductId: map['pendingProductId'] as String?,
     );
 
 RevFoxSubscriptionPeriod? _period(Object? value) {

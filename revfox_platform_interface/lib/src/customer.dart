@@ -75,6 +75,7 @@ class RevFoxPurchaseStatus {
     this.gracePeriodExpiresAt,
     this.periodType = RevFoxPeriodType.normal,
     this.managementUrl,
+    this.pendingProductId,
   });
 
   final String id;
@@ -108,6 +109,12 @@ class RevFoxPurchaseStatus {
   /// subscription bought on the other platform links to that platform's
   /// store.
   final Uri? managementUrl;
+
+  /// The product a subscription that will renew changes to at the end of its
+  /// period, or `null` without a scheduled change: an App Store downgrade, or
+  /// a Google Play deferred plan change (`productId:basePlanId`). Once the
+  /// change takes effect, [productId] is the new product.
+  final String? pendingProductId;
 }
 
 /// The App Tracking Transparency answer, as reported by

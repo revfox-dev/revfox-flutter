@@ -49,6 +49,7 @@ extension RevFoxPurchaseStatus {
             "gracePeriodExpiresAt": millis(gracePeriodExpiresAt),
             "periodType": periodType.rawValue,
             "managementUrl": managementURL?.absoluteString,
+            "pendingProductId": pendingProductId,
         ])
     }
 }
