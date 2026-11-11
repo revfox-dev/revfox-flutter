@@ -65,6 +65,9 @@ private fun RevFoxOwnedPurchase.encode(): Map<String, Any?> = mapOf(
     "expiresAt" to expiresAtMillis,
     "unsubscribedAt" to unsubscribedAtMillis,
     "billingIssueDetectedAt" to billingIssueDetectedAtMillis,
+    "gracePeriodExpiresAt" to gracePeriodExpiresAtMillis,
+    "periodType" to periodType.name,
+    "managementUrl" to managementUrl,
 )
 
 private fun RevFoxPeriod.encode(): Map<String, Any?> = mapOf(

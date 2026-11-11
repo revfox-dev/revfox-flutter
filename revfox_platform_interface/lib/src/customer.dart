@@ -3,6 +3,25 @@
 /// Xcode, TestFlight and Play license-tester purchases are all [sandbox].
 enum RevFoxEnvironment { production, sandbox }
 
+/// The pricing phase of a purchase's latest period.
+enum RevFoxPeriodType {
+  /// Full price, or a one-time purchase.
+  normal,
+
+  /// A free trial.
+  trial,
+
+  /// An introductory price.
+  intro,
+
+  /// A promotional offer, offer code or win-back offer, or access granted
+  /// from the RevFox panel or server API.
+  promotional,
+
+  /// A Google Play prepaid plan.
+  prepaid,
+}
+
 enum RevFoxOwnershipKind {
   purchased,
 
@@ -53,6 +72,9 @@ class RevFoxPurchaseStatus {
     this.expiresAt,
     this.unsubscribedAt,
     this.billingIssueDetectedAt,
+    this.gracePeriodExpiresAt,
+    this.periodType = RevFoxPeriodType.normal,
+    this.managementUrl,
   });
 
   final String id;
@@ -72,6 +94,20 @@ class RevFoxPurchaseStatus {
   final DateTime? expiresAt;
   final DateTime? unsubscribedAt;
   final DateTime? billingIssueDetectedAt;
+
+  /// When the grace period of a failed renewal ends, while [inGracePeriod] is
+  /// true. The customer keeps access until then.
+  final DateTime? gracePeriodExpiresAt;
+
+  /// The pricing phase of the latest period: a free trial, an introductory
+  /// price, a promotional offer, a prepaid plan, or full price.
+  final RevFoxPeriodType periodType;
+
+  /// The store page where the customer manages the subscription, or `null`
+  /// for a one-time purchase or access granted from the RevFox panel. A
+  /// subscription bought on the other platform links to that platform's
+  /// store.
+  final Uri? managementUrl;
 }
 
 /// The App Tracking Transparency answer, as reported by

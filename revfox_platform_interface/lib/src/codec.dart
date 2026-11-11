@@ -57,6 +57,15 @@ RevFoxPurchaseStatus decodePurchaseStatus(Json map) => RevFoxPurchaseStatus(
       expiresAt: _date(map['expiresAt']),
       unsubscribedAt: _date(map['unsubscribedAt']),
       billingIssueDetectedAt: _date(map['billingIssueDetectedAt']),
+      gracePeriodExpiresAt: _date(map['gracePeriodExpiresAt']),
+      // A value this version does not know is treated as full price.
+      periodType: RevFoxPeriodType.values.firstWhere(
+          (v) => wireName(v) == map['periodType'],
+          orElse: () => RevFoxPeriodType.normal),
+      managementUrl: switch (map['managementUrl']) {
+        String url => Uri.tryParse(url),
+        _ => null,
+      },
     );
 
 RevFoxSubscriptionPeriod? _period(Object? value) {

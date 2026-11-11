@@ -46,6 +46,9 @@ extension RevFoxPurchaseStatus {
             "expiresAt": millis(expiresAt),
             "unsubscribedAt": millis(unsubscribedAt),
             "billingIssueDetectedAt": millis(billingIssueDetectedAt),
+            "gracePeriodExpiresAt": millis(gracePeriodExpiresAt),
+            "periodType": periodType.rawValue,
+            "managementUrl": managementURL?.absoluteString,
         ])
     }
 }

@@ -30,6 +30,9 @@ Map<String, Object?> _customer(
           'expiresAt': 1702592000000,
           'unsubscribedAt': null,
           'billingIssueDetectedAt': null,
+          'gracePeriodExpiresAt': 1702600000000,
+          'periodType': 'TRIAL',
+          'managementUrl': 'https://apps.apple.com/account/subscriptions',
         },
       ],
     };
@@ -142,6 +145,27 @@ void main() {
     expect(purchase.purchasedAt,
         DateTime.fromMillisecondsSinceEpoch(1700000000000));
     expect(purchase.renewedAt, isNull);
+    expect(purchase.periodType, RevFoxPeriodType.trial);
+    expect(purchase.managementUrl,
+        Uri.parse('https://apps.apple.com/account/subscriptions'));
+    expect(purchase.gracePeriodExpiresAt,
+        DateTime.fromMillisecondsSinceEpoch(1702600000000));
+  });
+
+  test('reads an older native SDK, or a new period type, as full price',
+      () async {
+    final customer = _customer();
+    final purchase = (customer['purchases'] as List).single as Map;
+    purchase
+      ..remove('gracePeriodExpiresAt')
+      ..remove('managementUrl')
+      ..['periodType'] = 'SOMETHING_NEW';
+    answer = (_) => customer;
+
+    final decoded = (await revfox.logIn('c1')).purchases.single;
+    expect(decoded.periodType, RevFoxPeriodType.normal);
+    expect(decoded.managementUrl, isNull);
+    expect(decoded.gracePeriodExpiresAt, isNull);
   });
 
   test('decodes products and their offers', () async {
