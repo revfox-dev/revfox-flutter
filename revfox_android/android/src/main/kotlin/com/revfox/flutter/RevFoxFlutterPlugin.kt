@@ -142,7 +142,10 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 RevFox.logHandler = if (call.argument<Boolean>("enabled") == true) dartLogHandler() else null
                 null
             }
-            "initialize" -> respond(result) { initialize(call.arguments as Map<*, *>) }
+            "initialize" -> respond(result) {
+                initialize(call.arguments as Map<*, *>)
+                null
+            }
             "isInitialized" -> respond(result) { RevFox.isInitialized }
             "currentCustomerId" -> respond(result) { RevFox.customerId }
             "currentCustomer" -> respond(result) { RevFox.customer.value?.encode() }
@@ -404,7 +407,9 @@ public class RevFoxFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 result.error("unknown", e.message ?: e.toString(), null)
                 return@launch
             }
-            result.success(value)
+            // A block that ends in a call returning nothing yields Unit, which the
+            // channel cannot encode: Dart gets null for it.
+            result.success(value.takeUnless { it == Unit })
         }
     }
 }
