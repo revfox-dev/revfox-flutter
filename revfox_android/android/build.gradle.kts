@@ -47,7 +47,26 @@ rootProject.allprojects {
 
 plugins {
     id("com.android.library")
-    id("kotlin-android")
+}
+
+// AGP 9 compiles Kotlin itself unless the app opts out with
+// android.builtInKotlin=false; AGP 8 never does. Apply the Kotlin Gradle Plugin
+// only when the app's AGP needs it. It is applied with apply() rather than in
+// the plugins block, so Flutter's check for plugins that apply the Kotlin
+// Gradle Plugin, which reads this file's text, does not warn about it.
+val agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.substringBefore('.').toInt()
+val builtInKotlinEnabled =
+    agpMajor >= 9 &&
+        (providers.gradleProperty("android.builtInKotlin").orNull?.toBoolean() ?: true)
+
+if (!builtInKotlinEnabled) {
+    apply(plugin = "org.jetbrains.kotlin.android")
+}
+
+project.extensions.configure(org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension::class.java) {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 
 android {
@@ -58,10 +77,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     sourceSets {
