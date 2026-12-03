@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "revfox-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/revfox-dev/revfox-ios.git",
+      "state" : {
+        "revision" : "684c05f3e431be69602d2b98e9ffc431d56ed2c9",
+        "version" : "0.1.0"
+      }
+    }
+  ],
+  "version" : 2
+}
