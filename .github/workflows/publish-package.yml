@@ -1,0 +1,73 @@
+name: publish-package
+
+# Publishes one package of this repository to pub.dev. Called by the
+# publish-<package>.yml workflows, each triggered by its package's tag, such as
+# revfox-v0.1.1. pub.dev only accepts automated publishing from a tag push, and
+# authenticates the run through GitHub's OIDC token: there are no secrets.
+#
+# Set up once per package, on pub.dev › the package › Admin › Automated
+# publishing: enable GitHub Actions, repository revfox-dev/revfox-flutter, tag
+# pattern <package>-v{{version}}. pub.dev only automates packages that exist, so
+# publish each one's first version by hand with `flutter pub publish`.
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: The package directory, which is also its name.
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # pub.dev requires this environment (Admin › Automated publishing ›
+    # Require GitHub Actions environment). Its name is in the OIDC token, so a
+    # run that skips it, or its required reviewers, can't publish.
+    environment: pub.dev
+    permissions:
+      contents: read
+      id-token: write # pub.dev authenticates the run with GitHub's OIDC token
+    defaults:
+      run:
+        working-directory: ${{ inputs.package }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the tag matches the version
+        run: |
+          version=$(sed -n 's/^version: *//p' pubspec.yaml)
+          if [ "${{ inputs.package }}-v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in ${{ inputs.package }}/pubspec.yaml."
+            exit 1
+          fi
+
+      # Adds the pub.dev token from GitHub's OIDC token to pub's configuration,
+      # which the Flutter SDK's pub reads too.
+      - name: Set up Dart and the pub.dev token
+        uses: dart-lang/setup-dart@v1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      # The overrides build against the sibling packages in this repository.
+      # Without them the package resolves its RevFox dependencies from pub.dev,
+      # as it will for apps, so a dependency that isn't published yet fails here.
+      - name: Resolve dependencies from pub.dev
+        run: |
+          rm -f pubspec_overrides.yaml
+          flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: if [ -d test ]; then flutter test; fi
+
+      # --force skips the confirmation prompt; pub still refuses on errors.
+      - name: Publish
+        run: flutter pub publish --force

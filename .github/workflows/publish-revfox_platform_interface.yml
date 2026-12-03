@@ -1,0 +1,18 @@
+name: publish-revfox_platform_interface
+
+# Publishes revfox_platform_interface to pub.dev when a tag such as revfox_platform_interface-v0.1.1 is pushed. The
+# version must match revfox_platform_interface/pubspec.yaml. See publish-package.yml.
+
+on:
+  push:
+    tags:
+      - 'revfox_platform_interface-v[0-9]+.[0-9]+.[0-9]+'
+
+jobs:
+  publish:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-package.yml
+    with:
+      package: revfox_platform_interface
