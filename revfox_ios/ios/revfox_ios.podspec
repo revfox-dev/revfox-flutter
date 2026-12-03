@@ -14,6 +14,9 @@ Pod::Spec.new do |s|
   s.source_files     = 'revfox_ios/Sources/revfox_ios/**/*'
 
   s.dependency 'Flutter'
+  # RevFox is not on CocoaPods trunk: an app on CocoaPods adds it to its Podfile
+  # from GitHub (see the revfox README). With Swift Package Manager, Flutter's
+  # default, Package.swift fetches it instead.
   s.dependency 'RevFox', '~> 0.1.0'
 
   # RevFox is StoreKit 2 only.

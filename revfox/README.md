@@ -26,12 +26,21 @@ dependencies:
   revfox: ^0.1.0
 ```
 
-**iOS.** The plugin works with both Swift Package Manager and CocoaPods. RevFox is
-StoreKit 2 only, so the app needs iOS 15 or later. With CocoaPods, raise the platform in
-`ios/Podfile`:
+**iOS.** RevFox is StoreKit 2 only, so the app needs iOS 15 or later. Flutter installs the native
+SDK with Swift Package Manager, which it uses by default, from
+[revfox-ios](https://github.com/revfox-dev/revfox-ios) on GitHub.
+
+If your app has Swift Package Manager turned off and uses CocoaPods, add RevFox to `ios/Podfile`
+yourself, since it is not on CocoaPods trunk, and raise the platform:
 
 ```ruby
 platform :ios, '15.0'
+
+target 'Runner' do
+  use_frameworks!
+  pod 'RevFox', :git => 'https://github.com/revfox-dev/revfox-ios.git', :tag => '0.1.0'
+  # ...
+end
 ```
 
 **Android.** Nothing to do. The native SDK comes from Maven Central, which Flutter apps
@@ -205,20 +214,12 @@ Google Play's Data safety form; the
 
 ## Developing against local SDK checkouts
 
-Until the native SDKs are tagged, the example app builds against sibling checkouts:
-
-```
-revfox/
-├── revfox-android/
-├── revfox-flutter/
-└── revfox-ios/
-```
-
-- **iOS** — `revfox/example/ios/Podfile` uses `../revfox-ios` (a sibling of this repository) when it
-  exists, or `REVFOX_IOS_PATH`.
-- **Android** — `revfox/example/android/gradle.properties` sets `revfox.useMavenLocal=true`;
-  publish the SDK first with
-  `./gradlew :revfox:publishToMavenLocal` in `revfox-android`.
+- **iOS** — with Swift Package Manager, which Flutter uses by default, the example takes revfox-ios
+  from its GitHub tag. With Swift Package Manager off, `revfox/example/ios/Podfile` uses
+  `../revfox-ios` (a sibling of this repository) when it exists, or `REVFOX_IOS_PATH`.
+- **Android** — until revfox-android is on Maven Central, the example builds it from a sibling
+  checkout. `revfox/example/android/gradle.properties` sets `revfox.useMavenLocal=true`; publish
+  the SDK first with `./gradlew :revfox:publishToMavenLocal` in `revfox-android`.
 
 Then:
 
