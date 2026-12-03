@@ -217,9 +217,9 @@ Google Play's Data safety form; the
 - **iOS** — with Swift Package Manager, which Flutter uses by default, the example takes revfox-ios
   from its GitHub tag. With Swift Package Manager off, `revfox/example/ios/Podfile` uses
   `../revfox-ios` (a sibling of this repository) when it exists, or `REVFOX_IOS_PATH`.
-- **Android** — until revfox-android is on Maven Central, the example builds it from a sibling
-  checkout. `revfox/example/android/gradle.properties` sets `revfox.useMavenLocal=true`; publish
-  the SDK first with `./gradlew :revfox:publishToMavenLocal` in `revfox-android`.
+- **Android** — the example takes revfox-android from Maven Central. To build against a local
+  checkout, run `./gradlew :revfox:publishToMavenLocal` in `revfox-android` and uncomment
+  `revfox.useMavenLocal=true` in `revfox/example/android/gradle.properties`.
 
 Then:
 
